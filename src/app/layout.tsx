@@ -17,8 +17,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <footer>
           <div className="wrap flex items-center flex-wrap gap-5">
             <div className="flex items-center gap-2">
-              <Image src="/logo.svg" width={91} height={29} alt="KitPick" /> by
-              Aiotfy
+              <Image src="/logo.svg" width={91} height={29} alt="KitPick" />
+              <span>by Aiotfy</span>
             </div>
             <a href="mailto:kitpick@aiotfy.com">kitpick@aiotfy.com</a>
             <a href="/privacy/">Privacy</a>

@@ -43,11 +43,12 @@ it("has six routes and preserves all designer assets and SEO files", () => {
 it.each(routes)(
   "provides metadata, contact and approved footer destinations at /%s",
   (route) => {
-    const html = built
+    let html = built
       ? read("out/" + route + "index.html")
       : read("src/app/layout.tsx") +
         read("src/app/" + route + "page.tsx") +
         read("src/app/seo.ts");
+    if (!built) html = html.replace(/\s+/g, " ");
     if (built) {
       expect(html).toContain('rel="canonical" href="' + base + route + '"');
       expect(html).toContain(
