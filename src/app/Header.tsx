@@ -11,7 +11,7 @@ export default function Header() {
           <Image
             priority
             src="/logo.svg"
-            width={122}
+            width={100}
             height={38}
             alt="KitPick"
           />

@@ -29,10 +29,11 @@ export default function Page() {
       </p>
       <h2>Network activity</h2>
       <p>
-        The browser loads static pages, scripts, fonts and images from this
-        site. Processing makes zero external network requests. KitPick uses no
-        third-party analytics or remote AI services. Visiting another site
-        through a footer link opens that site separately.
+        KitPick uses only cookieless Cloudflare Web Analytics at the edge to
+        measure page performance and aggregate pageviews. File processing makes
+        no network requests. KitPick never collects, logs, or uploads order CSVs,
+        BOM tables, inventory files, or customer addresses. KitPick uses no
+        remote AI services.
       </p>
       <h2>Clearing data</h2>
       <p>

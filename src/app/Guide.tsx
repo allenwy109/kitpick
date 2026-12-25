@@ -1,3 +1,4 @@
+import ScrollTable from "./ScrollTable";
 import { ArrowRight } from "lucide-react";
 export function Guide({ children }: { children: React.ReactNode }) {
   return (
@@ -13,7 +14,7 @@ export function Guide({ children }: { children: React.ReactNode }) {
 }
 export function Table({ rows }: { rows: [string[], ...string[][]] }) {
   return (
-    <div className="scroll card">
+    <ScrollTable card>
       <table>
         <thead>
           <tr>
@@ -26,13 +27,20 @@ export function Table({ rows }: { rows: [string[], ...string[][]] }) {
           {rows.slice(1).map((r, i) => (
             <tr key={i}>
               {r.map((s, j) => (
-                <td key={j}>{s}</td>
+                <td
+                  key={j}
+                  className={
+                    rows[0][j].endsWith("SKU") ? "whitespace-nowrap" : undefined
+                  }
+                >
+                  {s}
+                </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 export function Email() {

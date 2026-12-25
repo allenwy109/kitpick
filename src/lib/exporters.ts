@@ -1,3 +1,4 @@
+import { plural } from "./format";
 import { cleanText, serializeCsv } from "./csv";
 import {
   units,
@@ -56,6 +57,45 @@ export function download(filename: string, data: string | Uint8Array) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+export function wrapText(
+  s: string,
+  width: number,
+  measure: (text: string) => number,
+) {
+  const lines: string[] = [];
+  let line = "";
+  let space = "";
+  // Keep Latin words together and allow a break on either side of a CJK glyph.
+  const tokens = s.split(
+    /(\s+|[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}])/u,
+  );
+  for (const token of tokens) {
+    if (!token) continue;
+    if (/^\s/.test(token)) {
+      space = line ? token : "";
+      continue;
+    }
+    const candidate = line + space + token;
+    space = "";
+    if (measure(candidate) <= width) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = token;
+    if (measure(token) <= width) continue;
+    line = "";
+    for (const c of token) {
+      if (line && measure(line + c) > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += c;
+    }
+  }
+  return [...lines, line];
+}
+
 async function printer() {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create(),
@@ -77,7 +117,7 @@ async function printer() {
   const face = (font: PDFFont, size: number) =>
     (font === bold ? "700 " : "400 ") +
     size * 4 +
-    'px "Inter Variable",sans-serif';
+    'px Arial, "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans", "Malgun Gothic", sans-serif';
   const fallback = (s: string) =>
     Array.from(s, (c) => (native(c) ? c : "?")).join("");
   function widthOf(s: string, font: PDFFont, size: number) {
@@ -103,33 +143,25 @@ async function printer() {
     canvas.width = Math.ceil(widthOf(label, font, size) * 4) + 8;
     canvas.height = size * 6;
     context.font = face(font, size);
-    context.fillText(label, 4, size * 4.5);
+    context.fillStyle = "#18181b";
+    context.textBaseline = "alphabetic";
+    const baseline = size * 4.5;
+    context.fillText(label, 4, baseline);
     const width = canvas.width / 4,
       height = canvas.height / 4;
     pending.push(
-      doc
-        .embedPng(canvas.toDataURL())
-        .then((img) =>
-          target.drawImage(img, {
-            x: x - 1,
-            y: y - size * 0.375,
-            width,
-            height,
-          }),
-        ),
+      doc.embedPng(canvas.toDataURL()).then((img) =>
+        target.drawImage(img, {
+          x: x - 1,
+          y: y - (height - baseline / 4),
+          width,
+          height,
+        }),
+      ),
     );
   }
   function wrap(s: string, width: number, font = regular) {
-    const lines: string[] = [];
-    let line = "";
-    for (const c of safe(s)) {
-      if (widthOf(line + c, font, 10) > width) {
-        lines.push(line);
-        line = "";
-      }
-      line += c;
-    }
-    return [...lines, line];
+    return wrapText(safe(s), width, (part) => widthOf(part, font, 10));
   }
   function start(title: string) {
     page = doc.addPage([612, 792]);
@@ -172,16 +204,13 @@ export async function pickPdf(rows: Pick[], scope: string, count: number) {
   function header() {
     start("Batch pick list");
     text(
-      scope +
-        "   /   " +
-        new Date().toISOString().slice(0, 10) +
-        "   /   " +
-        count +
-        " orders   /   " +
-        rows.length +
-        " SKUs   /   " +
-        units(rows) +
-        " units",
+      [
+        scope,
+        new Date().toISOString().slice(0, 10),
+        plural(count, "order"),
+        plural(rows.length, "SKU"),
+        plural(units(rows), "unit"),
+      ].join("   /   "),
       36,
       706,
     );

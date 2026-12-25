@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/escape-pdf-literals.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

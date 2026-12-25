@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 const routes = [
@@ -100,3 +101,42 @@ if (process.env.KITPICK_CHECK_LINKS === "1") {
     12000,
   );
 }
+it("discloses cookieless analytics and keeps file processing local", () => {
+  const copy = read("src/app/privacy/page.tsx").replace(/\s+/g, " ");
+  expect(copy).toContain(
+    "only cookieless Cloudflare Web Analytics at the edge",
+  );
+  expect(copy).toContain("page performance and aggregate pageviews");
+  expect(copy).toContain("File processing makes no network requests");
+  expect(copy).toContain(
+    "never collects, logs, or uploads order CSVs, BOM tables, inventory files, or customer addresses",
+  );
+  expect(copy).toContain("no remote AI services");
+  expect(copy).not.toMatch(/no third-party analytics/i);
+});
+it("matches the finalized family artwork byte for byte", () => {
+  const design = {
+    "logo.svg":
+      "6a2e82f80202862fe95ad50fe46027a26803385c8816912a2c3de8ba335a917c",
+    "logo-dark.svg":
+      "122f2e8e062b4c78c6ecf629edb7eff8139c456e9a364179f582394d564ee628",
+    "logo-mark.svg":
+      "e2b02ed8dc383ddcb1d33786e96428ba74c79904c02e302afc0901ccd09e528e",
+    "logo-lockup-light.svg":
+      "6a2e82f80202862fe95ad50fe46027a26803385c8816912a2c3de8ba335a917c",
+    "logo-lockup-dark.svg":
+      "122f2e8e062b4c78c6ecf629edb7eff8139c456e9a364179f582394d564ee628",
+    "favicon.svg":
+      "447116d8d4a7b68ecde9d393d420ea6f057f2724bd53f864b155b0bd886b6cec",
+    "og-kitpick.png":
+      "37aec68ba38ed65720f2c71278e7cabcdf3ff870df48c6e949cb68eee2489892",
+  };
+  for (const [name, digest] of Object.entries(design)) {
+    expect(
+      createHash("sha256")
+        .update(readFileSync("public/" + name))
+        .digest("hex"),
+      name,
+    ).toBe(digest);
+  }
+});

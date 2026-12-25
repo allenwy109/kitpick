@@ -550,7 +550,7 @@ article h1 + p {
   margin: 16px 0 30px;
   font-size: 18px;
 }
-article .scroll {
+article .table-wrap {
   margin: 18px 0;
 }
 article th {
@@ -741,5 +741,23 @@ article .cta {
   }
   .toolbar > div:last-child button {
     width: 100%;
+  }
+}
+.scroll-hint {
+  display: none;
+}
+@media (max-width: 640px) {
+  .table-wrap:not([data-scroll="fits"]) .scroll-hint {
+    display: block;
+    padding: 6px 12px;
+    text-align: right;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  [data-scroll="end"] .scroll-hint {
+    visibility: hidden;
+  }
+  [data-scroll="more"] .scroll {
+    mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
   }
 }

@@ -1,7 +1,14 @@
+import { plural } from "../lib/format";
 import { it, expect } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { parseCsv, sanitizeCsvCell } from "../lib/csv";
-import { pickCsv, pickPdf, shortageCsv, slipsPdf } from "../lib/exporters";
+import {
+  pickCsv,
+  pickPdf,
+  shortageCsv,
+  slipsPdf,
+  wrapText,
+} from "../lib/exporters";
 import {
   filterOrders,
   parseShopify,
@@ -82,4 +89,26 @@ it("starts a new slip per order and paginates long item lists", async () => {
       await slipsPdf([{ ...o, tree: Array(40).fill(o.tree[0]) }, ...rest]),
     ),
   ).toBeGreaterThan(6);
+});
+it("formats singular, zero, plural and irregular counts", () => {
+  expect(plural(1, "order")).toBe("1 order");
+  expect(plural(0, "unit")).toBe("0 units");
+  expect(plural(2, "SKU")).toBe("2 SKUs");
+  expect(plural(3, "box", "boxes")).toBe("3 boxes");
+});
+it("wraps at spaces, between CJK characters and inside oversized tokens only", () => {
+  const measure = (s: string) => s.length;
+  expect(wrapText("Café kit Composant A 组件", 14, measure)).toEqual([
+    "Café kit",
+    "Composant A 组件",
+  ]);
+  expect(wrapText("日本茶组件", 3, measure)).toEqual(["日本茶", "组件"]);
+  expect(wrapText("a abcdef", 4, measure)).toEqual(["a", "abcd", "ef"]);
+  expect(wrapText("a   b", 5, measure)).toEqual(["a   b"]);
+});
+it("exports non-WinAnsi text safely without a browser canvas", async () => {
+  const row = { ...batch.ready[0], name: "Composant A 组件 日本茶" };
+  expect(await pages(await pickPdf([row], "Ready", 1))).toBe(1);
+  const order = { ...batch.orders[0], shippingName: "Zoë Müller 陈小明" };
+  expect(await pages(await slipsPdf([order]))).toBe(1);
 });

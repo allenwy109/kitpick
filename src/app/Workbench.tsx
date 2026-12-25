@@ -39,6 +39,8 @@ import {
   slipsPdf,
 } from "../lib/exporters";
 import { samples } from "../lib/sampleData";
+import { plural } from "../lib/format";
+import ScrollTable from "./ScrollTable";
 import Illustration from "./Illustration";
 
 const files = [
@@ -320,7 +322,7 @@ export default function Workbench() {
                   <strong>
                     {errors[i]
                       ? "Invalid file"
-                      : counts[i] + [" orders", " components", " SKUs"][i]}
+                      : plural(counts[i], ["order", "component", "SKU"][i])}
                   </strong>
                   <small>{sources[i].name}</small>
                 </>
@@ -471,14 +473,16 @@ export default function Workbench() {
         )}
         {!blocked && !!active.length && inventory && !tab && (
           <p className="mx-5 mb-4 text-sm">
-            Ready: {ready} orders / {units(batch.ready)} units &nbsp; | &nbsp;
-            All active: {active.length} orders / {units(batch.all)} units
+            Ready: {plural(ready, "order")} /{" "}
+            {plural(units(batch.ready), "unit")}
+            &nbsp; | &nbsp; All active: {plural(active.length, "order")} /{" "}
+            {plural(units(batch.all), "unit")}
           </p>
         )}
         {!blocked &&
           !!active.length &&
           (tab === 0 ? (
-            <div className="scroll">
+            <ScrollTable>
               <table>
                 <thead>
                   <tr>
@@ -518,7 +522,7 @@ export default function Workbench() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollTable>
           ) : tab === 1 ? (
             selected.map((o) => (
               <details key={o.number} className="order">
@@ -545,7 +549,7 @@ export default function Workbench() {
           ) : (
             !!inventory &&
             !!batch.shortages.length && (
-              <div className="scroll">
+              <ScrollTable>
                 <table>
                   <thead>
                     <tr>
@@ -582,7 +586,7 @@ export default function Workbench() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollTable>
             )
           ))}
         {(blocked || ![picks, selected, batch.shortages][tab].length) && (
