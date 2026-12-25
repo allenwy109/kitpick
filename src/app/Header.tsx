@@ -27,7 +27,13 @@ export default function Header() {
             CSV Templates
           </a>
           <details
-            className={/workflow|pick-list/.test(path) ? "active" : ""}
+            className={
+              /workflow|pick-list|bom-expansion|continuation-rows|restock-gap/.test(
+                path,
+              )
+                ? "active"
+                : ""
+            }
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget))
                 e.currentTarget.open = false;
@@ -42,6 +48,15 @@ export default function Header() {
             <div>
               <a href="/shopify-bundle-pick-list/">Shopify bundle pick list</a>
               <a href="/shortage-check-workflow/">Shortage check workflow</a>
+              <a href="/nested-bundle-bom-expansion/">
+                Nested bundle BOM expansion
+              </a>
+              <a href="/shopify-order-export-continuation-rows/">
+                Shopify continuation rows
+              </a>
+              <a href="/held-orders-shortage-restock-gap/">
+                Held orders and restock gap
+              </a>
             </div>
           </details>
           <a

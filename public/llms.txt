@@ -1,12 +1,48 @@
-# KitPick
+# KitPick by Aiotfy (https://kitpick.aiotfy.com/)
 
-KitPick expands Shopify bundle orders into physical components, reserves stock for complete orders and reports shortages. CSV parsing, PDF generation and CSV exports run locally in browser memory with zero uploads. Free exports cover the first 25 active orders per batch.
+> KitPick turns Shopify orders and a bundle bill of materials (BOM) into a component pick list and packing slips. An optional inventory CSV enables whole-order stock checks and a shortage report.
 
-## Pages
+## Privacy and analytics
 
-- [Workbench](https://kitpick.aiotfy.com/)
-- [Shopify pick list guide](https://kitpick.aiotfy.com/shopify-bundle-pick-list/)
-- [BOM and inventory templates](https://kitpick.aiotfy.com/kit-bom-csv-template/)
-- [Shortage workflow](https://kitpick.aiotfy.com/shortage-check-workflow/)
-- [Pricing](https://kitpick.aiotfy.com/pricing/)
-- [Privacy](https://kitpick.aiotfy.com/privacy/)
+CSV parsing and PDF/CSV generation are 100% browser-local. KitPick uses zero file uploads, no cookies, no localStorage and no remote AI services. File processing makes no network requests. The site uses only cookieless Cloudflare Web Analytics at the edge for aggregate page performance and pageviews.
+
+## Canonical pages
+
+- [Workbench](https://kitpick.aiotfy.com/) - Load CSVs or try the sample batch and export picking and packing files.
+- [Shopify bundle pick list](https://kitpick.aiotfy.com/shopify-bundle-pick-list/) - Map order columns and line items to physical picks.
+- [CSV templates](https://kitpick.aiotfy.com/kit-bom-csv-template/) - Download example kit and inventory files.
+- [Shortage check workflow](https://kitpick.aiotfy.com/shortage-check-workflow/) - Separate ready shipments from held orders.
+- [Nested bundle BOM expansion](https://kitpick.aiotfy.com/nested-bundle-bom-expansion/) - Multiply child quantities and correct cycles.
+- [Shopify continuation rows](https://kitpick.aiotfy.com/shopify-order-export-continuation-rows/) - Preserve order status and review exclusions.
+- [Held orders and restock gap](https://kitpick.aiotfy.com/held-orders-shortage-restock-gap/) - Calculate replenishment after ready shipments.
+- [Pricing](https://kitpick.aiotfy.com/pricing/) - Check Free Starter export limits and planned tiers.
+- [Privacy](https://kitpick.aiotfy.com/privacy/) - Review browser processing, analytics and clearing data.
+
+## Questions and answers
+
+Q: How are nested bundles picked?
+A: KitPick multiplies quantities through each kit level and lists physical components only. If kits contain each other, the error reports the cycle path to help locate the incorrect BOM row.
+
+Q: Why preserve Shopify continuation rows?
+A: Rows with the same Name belong to one order. Later blank status cells inherit that order's status. Sorting a blank row first can lose the status. Keep the original headers and row order.
+
+Q: When is an order held?
+A: KitPick checks orders in first appearance order. It reserves stock only for complete orders. A held order consumes no stock, so later orders can still ship.
+
+Q: How is the restock gap calculated?
+A: Subtract starting stock from total component demand. Ready Allocated counts only units reserved for complete orders.
+
+Q: What happens to unmatched SKUs?
+A: Each unit sold counts as one physical item. Check unmapped kits before printing. Matching ignores case and outer spaces.
+
+Q: Can Free Starter preview more than 25 orders?
+A: Yes. The full batch is visible. Exports apply exclusions first, take the first 25 active orders in file order, then apply the selected scope.
+
+Q: How do PDFs render CJK and accented text?
+A: Standard PDF fonts handle supported accented characters. For other text, including CJK, the browser draws labels on a canvas with available device fonts and embeds them as images. Check that the device has fonts for the required characters.
+
+## Scope limits
+
+- Reservations stay in the current browser session and never update Shopify.
+- Partially refunded orders require manual review and use original line quantities.
+- Free Starter exports the first 25 active orders per batch.

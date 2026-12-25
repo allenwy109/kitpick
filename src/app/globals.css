@@ -576,6 +576,54 @@ article li {
 article .cta {
   margin-top: 36px;
 }
+.resources {
+  @apply grid gap-8;
+}
+.resources h2 {
+  @apply text-xl mb-4;
+}
+.resources .steps,
+.resources .questions,
+.guide-links {
+  @apply grid gap-4 md:grid-cols-2;
+}
+.resources .steps {
+  @apply lg:grid-cols-4;
+}
+.guide-links {
+  @apply lg:grid-cols-3;
+}
+.resources li,
+.resources .questions > div,
+.guide-links a {
+  @apply card p-5;
+}
+.resources li {
+  list-style: decimal inside;
+}
+.resources li h3 {
+  display: inline;
+}
+.steps li::marker,
+.guide-links a {
+  color: var(--text);
+  font-weight: 650;
+}
+.guide-links a:hover {
+  border-color: var(--accent);
+}
+.resources p {
+  margin-top: 8px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+article .questions > div,
+article .steps li {
+  margin-top: 16px;
+}
+article .questions {
+  margin-bottom: 24px;
+}
 @media (max-width: 1100px) {
   .art {
     width: 31%;
@@ -712,9 +760,6 @@ article .cta {
     padding-left: 10px;
     margin-left: 5px;
     overflow-wrap: anywhere;
-  }
-  footer .ml-auto {
-    margin: 0;
   }
 }
 @media (max-width: 600px) {

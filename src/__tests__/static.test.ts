@@ -1,27 +1,132 @@
 import { createHash } from "node:crypto";
 import { it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-const routes = [
-  "",
+const newGuides = [
+  "nested-bundle-bom-expansion/",
+  "shopify-order-export-continuation-rows/",
+  "held-orders-shortage-restock-gap/",
+];
+const guides = [
   "shopify-bundle-pick-list/",
   "kit-bom-csv-template/",
   "shortage-check-workflow/",
-  "pricing/",
-  "privacy/",
+  ...newGuides,
 ];
+const routes = ["", ...guides, "pricing/", "privacy/"];
 const base = "https://kitpick.aiotfy.com/";
 const read = (path: string) => readFileSync(path, "utf8");
 const built = existsSync("out/index.html");
-const forbidden = new RegExp(
-  "[\\u2013\\u2014]|\\.pages[.]dev|https?://(?:solo[.])?aiotfy[.]com(?:/|[\"'\\s]|$)",
-);
-it("has six routes and preserves all designer assets and SEO files", () => {
+const forbidden =
+  /[\u2013\u2014]|\.pages[.]dev|(?:^|[^@\w.-])(?:solo[.])?aiotfy[.]com\b/i;
+const sites = [
+  "https://localledger.aiotfy.com",
+  "https://tonefolio.aiotfy.com",
+  "https://w9ready.aiotfy.com",
+  "https://memorialcard.aiotfy.com",
+  "https://stocklabel.aiotfy.com",
+  "https://depositproof.aiotfy.com",
+  "https://redact.aiotfy.com",
+  "https://visatimeline.aiotfy.com",
+  "https://bundleindex.aiotfy.com",
+  "https://briefdeck.aiotfy.com",
+  "https://seatpatch.aiotfy.com",
+  "https://sutravedic.com",
+];
+function decode(text: string) {
+  return text
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+const punctuation = /[!\u2013\u2014]/;
+
+function checkContent(html: string, route: string) {
+  const description = decode(
+    html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "",
+  );
+  expect(description.length).toBeGreaterThan(40);
+  expect(description.length).toBeLessThanOrEqual(160);
+  expect(description).not.toMatch(punctuation);
+  const visible = decode(
+    html
+      .split(/<body[^>]*>/)[1]
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, "")
+      .replace(/(<summary[^>]*>[\s\S]*?<\/summary>)[\s\S]*?<\/details>/g, "$1")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<[^>]+>/g, " "),
+  ).replace(/\s+/g, " ");
+  expect(visible).not.toMatch(punctuation);
+  const blocks = Array.from(
+    html.matchAll(
+      /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+    ),
+    ([, json]) => JSON.parse(json),
+  );
+  const types = blocks.map((block) => block["@type"]);
+  if (!route) {
+    expect(
+      blocks.find((block) => block["@type"] === "SoftwareApplication"),
+    ).toMatchObject({
+      name: "KitPick",
+      url: base,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web Browser",
+      publisher: { "@type": "Organization", name: "Aiotfy" },
+    });
+    const resources = html.split("</main>")[1].split("<footer>")[0];
+    for (const guide of guides)
+      expect(resources).toContain('href="/' + guide + '"');
+  } else {
+    expect(
+      blocks.find((block) => block["@type"] === "BreadcrumbList")
+        ?.itemListElement,
+    ).toMatchObject([
+      { position: 1, name: "Home", item: base },
+      {
+        position: 2,
+        name: decode(html.match(/<h1>(.*?)<\/h1>/)?.[1] ?? ""),
+        item: base + route,
+      },
+    ]);
+  }
+  if (!route || newGuides.includes(route)) {
+    expect(types).toEqual(expect.arrayContaining(["HowTo", "FAQPage"]));
+  }
+  for (const block of blocks) {
+    const json = JSON.stringify(block);
+    expect(json).not.toMatch(/"(aggregateRating|review|offers)":/i);
+    expect(json).not.toMatch(punctuation);
+    expect(block["@context"]).toBe("https://schema.org");
+    if (block["@type"] === "HowTo") {
+      expect(block.step.length).toBeGreaterThan(0);
+      if (!route) expect(block.step).toHaveLength(4);
+      for (const step of block.step) {
+        expect(step["@type"]).toBe("HowToStep");
+        expect(visible).toContain(step.name);
+        expect(visible).toContain(step.text);
+      }
+    }
+    if (block["@type"] === "FAQPage") {
+      expect(block.mainEntity.length).toBeGreaterThan(0);
+      if (!route) expect(block.mainEntity).toHaveLength(6);
+      for (const item of block.mainEntity) {
+        expect(item["@type"]).toBe("Question");
+        expect(item.acceptedAnswer["@type"]).toBe("Answer");
+        expect(visible).toContain(item.name);
+        expect(visible).toContain(item.acceptedAnswer.text);
+      }
+    }
+  }
+}
+it("has nine routes and preserves all designer assets and SEO files", () => {
   expect(existsSync(".github")).toBe(false);
   expect(
     readdirSync("src/app", { recursive: true }).filter((p) =>
       /page\.tsx$/.test(String(p)),
     ),
-  ).toHaveLength(6);
+  ).toHaveLength(9);
   for (const dir of built ? ["public", "out"] : ["public"]) {
     for (const name of [
       "logo.svg",
@@ -31,13 +136,15 @@ it("has six routes and preserves all designer assets and SEO files", () => {
     ])
       expect(read(dir + "/" + name).length).toBeGreaterThan(100);
     const sitemap = read(dir + "/sitemap.xml");
-    expect(sitemap.match(/<loc>/g)).toHaveLength(6);
+    expect(sitemap.match(/<loc>/g)).toHaveLength(9);
     expect(read(dir + "/robots.txt")).toContain(
       "Sitemap: " + base + "sitemap.xml",
     );
+    const llms = read(dir + "/llms.txt");
+    expect(llms).not.toMatch(punctuation);
     for (const route of routes) {
       expect(sitemap).toContain("<loc>" + base + route + "</loc>");
-      expect(read(dir + "/llms.txt")).toContain(base + route);
+      expect(llms).toContain("(" + base + route + ")");
     }
   }
 });
@@ -48,9 +155,11 @@ it.each(routes)(
       ? read("out/" + route + "index.html")
       : read("src/app/layout.tsx") +
         read("src/app/" + route + "page.tsx") +
+        read("src/app/geo.ts") +
         read("src/app/seo.ts");
     if (!built) html = html.replace(/\s+/g, " ");
     if (built) {
+      checkContent(html, route);
       expect(html).toContain('rel="canonical" href="' + base + route + '"');
       expect(html).toContain(
         'property="og:url" content="' + base + route + '"',
@@ -65,33 +174,35 @@ it.each(routes)(
       expect(html).toContain("canonical: url");
       expect(html).toContain(base);
     }
+    expect(html).toContain("/favicon.svg");
+    const footer = html.split("<footer>")[1].split("</footer>")[0];
     for (const s of [
       "by Aiotfy",
       "kitpick@aiotfy.com",
       "/logo.svg",
-      "/favicon.svg",
-      "https://localledger.aiotfy.com",
-      "https://tonefolio.aiotfy.com",
-      "https://sutravedic.com",
+      'href="/privacy/"',
     ])
-      expect(html).toContain(s);
-    expect(html).not.toMatch(forbidden);
+      expect(footer).toContain(s);
+    expect(
+      Array.from(footer.matchAll(/href="(https?:\/\/[^"]+)"/g), (m) => m[1]),
+    ).toEqual(sites);
   },
 );
-it("checks authored source and public copy for forbidden strings", () => {
-  for (const dir of ["public", "src"])
-    for (const path of readdirSync(dir, { recursive: true })) {
-      if (/\.(tsx?|txt|xml|css)$/.test(String(path)))
-        expect(read(dir + "/" + path)).not.toMatch(forbidden);
+it("checks authored source, public files and exported HTML for forbidden strings", () => {
+  for (const dir of built ? ["public", "src", "out"] : ["public", "src"])
+    for (const entry of readdirSync(dir, {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (!entry.isFile() || (dir === "out" && !entry.name.endsWith(".html")))
+        continue;
+      const file = entry.parentPath + "/" + entry.name;
+      expect(read(file), file).not.toMatch(forbidden);
     }
 });
 // Explicit integration run only, so the normal suite works offline.
 if (process.env.KITPICK_CHECK_LINKS === "1") {
-  it.each([
-    "https://localledger.aiotfy.com",
-    "https://tonefolio.aiotfy.com",
-    "https://sutravedic.com",
-  ])(
+  it.each(sites)(
     "checks HTTP 200 at %s",
     async (url) => {
       const response = await fetch(url, { signal: AbortSignal.timeout(10000) });

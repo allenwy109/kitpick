@@ -1,14 +1,14 @@
 import { Guide, Table, Email } from "../Guide";
 import { seo } from "../seo";
+const route = "pricing/";
 export const metadata = seo(
-  "pricing/",
+  route,
   "Pricing and Export Limits | KitPick",
   "Use Free Starter for batches of up to 25 exported orders. Compare upcoming Pro and Multi-Store Warehouse plans.",
 );
 export default function Page() {
   return (
-    <Guide>
-      <h1>KitPick pricing</h1>
+    <Guide route={route} title="KitPick pricing">
       <p>
         Free Starter is available now. Review the entire batch locally and
         export up to 25 active orders at a time.

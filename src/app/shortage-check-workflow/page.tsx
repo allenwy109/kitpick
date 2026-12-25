@@ -1,14 +1,14 @@
 import { Guide, Table } from "../Guide";
 import { seo } from "../seo";
+const route = "shortage-check-workflow/";
 export const metadata = seo(
-  "shortage-check-workflow/",
+  route,
   "Order Shortage Check Workflow | KitPick",
   "Reserve stock for whole orders, identify held shipments and turn component deficits into a restock CSV.",
 );
 export default function Page() {
   return (
-    <Guide>
-      <h1>Check shortages before picking</h1>
+    <Guide route={route} title="Check shortages before picking">
       <p>
         Load orders, bundle definitions and an inventory snapshot from the same
         cutoff time. KitPick checks complete orders in their first appearance

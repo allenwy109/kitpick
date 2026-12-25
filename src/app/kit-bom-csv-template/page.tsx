@@ -3,15 +3,15 @@ import { seo } from "../seo";
 import { parseCsv } from "../../lib/csv";
 import { bomTemplate, inventoryTemplate } from "../../lib/sampleData";
 import Downloads from "./Downloads";
+const route = "kit-bom-csv-template/";
 export const metadata = seo(
-  "kit-bom-csv-template/",
+  route,
   "Kit BOM and Inventory CSV Templates | KitPick",
   "Download sample bill of materials and on-hand stock CSVs with nested kits, component quantities and bin locations.",
 );
 export default function Page() {
   return (
-    <Guide>
-      <h1>Kit BOM and inventory CSV templates</h1>
+    <Guide route={route} title="Kit BOM and inventory CSV templates">
       <p>
         Start with two matching files for a coffee and tea shop. Replace the
         example rows with your own SKUs and save each sheet as a UTF-8 CSV.

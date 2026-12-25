@@ -1,14 +1,14 @@
 import { Guide, Email } from "../Guide";
 import { seo } from "../seo";
+const route = "privacy/";
 export const metadata = seo(
-  "privacy/",
+  route,
   "Privacy and Zero-Upload Processing | KitPick",
   "Learn how KitPick processes order, kit and inventory files entirely in your browser without server storage.",
 );
 export default function Page() {
   return (
-    <Guide>
-      <h1>Your CSV files stay on your device</h1>
+    <Guide route={route} title="Your CSV files stay on your device">
       <p>
         KitPick processes orders, kit definitions and inventory entirely in
         browser memory. It uploads zero file data and stores no order
@@ -31,9 +31,9 @@ export default function Page() {
       <p>
         KitPick uses only cookieless Cloudflare Web Analytics at the edge to
         measure page performance and aggregate pageviews. File processing makes
-        no network requests. KitPick never collects, logs, or uploads order CSVs,
-        BOM tables, inventory files, or customer addresses. KitPick uses no
-        remote AI services.
+        no network requests. KitPick never collects, logs, or uploads order
+        CSVs, BOM tables, inventory files, or customer addresses. KitPick uses
+        no remote AI services.
       </p>
       <h2>Clearing data</h2>
       <p>

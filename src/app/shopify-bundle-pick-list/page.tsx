@@ -1,14 +1,14 @@
 import { Guide, Table } from "../Guide";
 import { seo } from "../seo";
+const route = "shopify-bundle-pick-list/";
 export const metadata = seo(
-  "shopify-bundle-pick-list/",
+  route,
   "Shopify Bundle Pick List Guide | KitPick",
   "Map Shopify CSV columns, handle continuation rows and turn bundle orders into a bin-sorted pick list.",
 );
 export default function Page() {
   return (
-    <Guide>
-      <h1>Build a Shopify bundle pick list</h1>
+    <Guide route={route} title="Build a Shopify bundle pick list">
       <p>
         A customer buys a pour-over set. The picker needs a dripper, paper
         filters and a mug. Connect the sold SKU to those three shelf locations

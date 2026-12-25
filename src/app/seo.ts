@@ -1,6 +1,7 @@
+import { SITE_URL } from "./geo";
 export function seo(route: string, title: string, description: string) {
-  const url = "https://kitpick.aiotfy.com/" + route;
-  const images = ["https://kitpick.aiotfy.com/og-kitpick.png"];
+  const url = SITE_URL + route;
+  const images = [SITE_URL + "og-kitpick.png"];
   return {
     title,
     description,
