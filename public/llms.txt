@@ -1,0 +1,12 @@
+# KitPick
+
+KitPick expands Shopify bundle orders into physical components, reserves stock for complete orders and reports shortages. CSV parsing, PDF generation and CSV exports run locally in browser memory with zero uploads. Free exports cover the first 25 active orders per batch.
+
+## Pages
+
+- [Workbench](https://kitpick.aiotfy.com/)
+- [Shopify pick list guide](https://kitpick.aiotfy.com/shopify-bundle-pick-list/)
+- [BOM and inventory templates](https://kitpick.aiotfy.com/kit-bom-csv-template/)
+- [Shortage workflow](https://kitpick.aiotfy.com/shortage-check-workflow/)
+- [Pricing](https://kitpick.aiotfy.com/pricing/)
+- [Privacy](https://kitpick.aiotfy.com/privacy/)

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kitpick.aiotfy.com/sitemap.xml

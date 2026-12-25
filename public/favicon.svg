@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="t"><title id="t">KitPick</title><rect width="32" height="32" rx="7" fill="#18181B"/>
+<rect x="5" y="5" width="14" height="14" rx="2.6" fill="#FFFFFF"/>
+<rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1" fill="#18181B"/>
+<rect x="13.5" y="21" width="6.2" height="6.2" rx="1.4" fill="#FFFFFF"/>
+<rect x="21.3" y="21" width="6.2" height="6.2" rx="1.4" fill="#FFFFFF"/>
+<path d="M20.6 9.8l2.5 2.5 4.6-5.2" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
