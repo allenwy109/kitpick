@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
@@ -250,4 +251,69 @@ it("matches the finalized family artwork byte for byte", () => {
       name,
     ).toBe(digest);
   }
+});
+
+it("exports only the four YouTube rewrites and a lightweight portrait poster", async () => {
+  for (const dir of built ? ["public", "out"] : ["public"]) {
+    expect(read(dir + "/_redirects")).toBe(
+      "/yt/profile / 200\n/yt/profile/ / 200\n/yt/yt-007 / 200\n/yt/yt-007/ / 200\n",
+    );
+    for (const file of ["sitemap.xml", "llms.txt"])
+      expect(read(dir + "/" + file)).not.toContain("/yt/");
+    const poster = readFileSync(dir + "/yt-walkthrough-poster.webp");
+    expect(poster.length).toBeLessThanOrEqual(102400);
+    expect(await sharp(poster).metadata()).toMatchObject({
+      format: "webp",
+      width: 540,
+      height: 960,
+    });
+  }
+});
+
+it.runIf(built)("shows a local play button below the workbench before activation", () => {
+  const html = read("out/index.html");
+  expect(html).not.toMatch(/<iframe\b/i);
+  expect(html).not.toMatch(
+    /<(?:img|script|link|source|video)\b[^>]*(?:src|href|poster)="[^"]*(?:youtube(?:-nocookie)?|ytimg|googlevideo)\.com/i,
+  );
+  const help = html.split("</main>")[1].split("<footer>")[0];
+  const button = help.match(/<button\b[^>]*aria-label="([^"]+)"[^>]*>[\s\S]*?<\/button>/);
+  expect(button?.[1]).toMatch(/Play.*KitPick.*YouTube/);
+  expect(button?.[1]).not.toMatch(punctuation);
+  expect(button?.[0]).toContain('type="button"');
+  expect(button?.[0]).toContain(
+    '<img src="/yt-walkthrough-poster.webp" width="540" height="960" loading="lazy" alt=""',
+  );
+});
+
+it.runIf(built)("matches the visible walkthrough and VideoObject to YT-007", () => {
+  const html = read("out/index.html");
+  const name = "What do you pick when a Shopify order is a bundle?";
+  const description = [
+    "Open KitPick and load the sample orders, bundle file, and inventory.",
+    "KitPick expands each bundle into the parts you pull from the shelf.",
+    "A bundle inside another bundle gets expanded too.",
+    "With inventory loaded, orders that stock can fill show as ready to ship.",
+    "Orders that run short are held, and the shortage tab lists what to restock.",
+    "Download the batch pick list, and print packing slips for the same orders.",
+    "The files stay in your browser.",
+    "Try it at kitpick.aiotfy.com.",
+  ].join(" ");
+  expect(html).toContain("<h2>" + name + "</h2><p>" + description + "</p>");
+  const videos = Array.from(
+    html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+    ([, json]) => JSON.parse(json),
+  ).filter((block) => block["@type"] === "VideoObject");
+  expect(videos).toEqual([
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name,
+      description,
+      thumbnailUrl: base + "yt-walkthrough-poster.webp",
+      uploadDate: "2026-12-27",
+      duration: "PT33S",
+      embedUrl: "https://www.youtube-nocookie.com/embed/RTwlSjgWZP8",
+    },
+  ]);
 });
