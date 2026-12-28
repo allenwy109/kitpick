@@ -224,3 +224,95 @@ export const GAP_FAQS: Faq[] = [
       "During a stock check, KitPick treats a missing SKU as having zero units available. Check the SKU and the inventory snapshot before ordering more stock.",
   },
 ];
+
+export const UNMAPPED_STEPS: Step[] = [
+  {
+    name: "Load the Shopify orders CSV and Bundle BOM CSV",
+    text: "Drop both CSV files into the KitPick workbench in your browser so KitPick can match every ordered Lineitem sku against your Bundle SKU column.",
+  },
+  {
+    name: "Review the unmapped SKU warnings",
+    text: "Check the unmapped SKU list for any kit or bundle code (such as BOX-TASTER in the sample dataset) that did not match a Bundle SKU row.",
+  },
+  {
+    name: "Verify spelling and BOM column headers",
+    text: "SKU matching ignores capitalization and outer spaces, so check for typos, extra hyphens or wrong headers; KitPick accepts Bundle SKU or Kit SKU and Component SKU or Child SKU.",
+  },
+  {
+    name: "Add missing component rows and reload the BOM",
+    text: "Add one row per physical component with its positive quantity per single kit, save as UTF-8 CSV and reload the BOM file so the bundle expands into component picks.",
+  },
+  {
+    name: "Re-check the batch pick list before printing",
+    text: "Confirm the kit SKU no longer appears as a single physical item and that only physical components appear on the bin-sorted pick list.",
+  },
+];
+
+export const UNMAPPED_FAQS: Faq[] = [
+  {
+    question: "What happens if a bundle SKU is missing from the BOM CSV?",
+    answer:
+      "KitPick counts an unmatched SKU as one physical item per unit sold and lists it as an unmapped warning. That behavior works for standalone single products, but a true bundle without BOM rows will appear on the pick list as one unexpanded item instead of its components.",
+  },
+  {
+    question: "Does KitPick treat uppercase and lowercase SKUs differently?",
+    answer:
+      "No. SKU matching trims leading and trailing spaces and ignores capitalization, so box-taster and BOX-TASTER match the same key. Differences inside the SKU such as missing hyphens, underscores or typos still prevent a match.",
+  },
+  {
+    question: "Why does BOX-TASTER appear as unmapped in the KitPick sample dataset?",
+    answer:
+      "In the sample dataset, order #1005 includes BOX-TASTER, which has on-hand inventory in bin D-04 but no component rows in the sample BOM. KitPick flags BOX-TASTER so you can verify whether it is a pre-packed item or a bundle missing its recipe.",
+  },
+  {
+    question: "What happens if a BOM row points a bundle back to itself?",
+    answer:
+      "KitPick detects circular kit references during expansion and reports the cycle path instead of looping. Remove or fix the recursive row in your BOM CSV and reload the file.",
+  },
+];
+
+export const EXCLUDED_STEPS: Step[] = [
+  {
+    name: "Export orders from Shopify with default columns intact",
+    text: "Keep Name, Financial Status, Fulfillment Status, Cancelled at, Lineitem quantity, Lineitem sku and Lineitem name in their original row order.",
+  },
+  {
+    name: "Load the orders CSV into KitPick",
+    text: "KitPick reads status fields from the first row of each order number and applies those flags to every continuation row under the same order.",
+  },
+  {
+    name: "Check the default order exclusion toggles",
+    text: "By default KitPick excludes cancelled orders (Cancelled at populated or Financial Status voided), refunded orders (refunded or partially_refunded) and fulfilled orders.",
+  },
+  {
+    name: "Review excluded counts before checking component stock",
+    text: "Confirm that voided, cancelled and refunded orders are excluded so they do not reserve component stock or inflate the shortage report.",
+  },
+  {
+    name: "Export the pick list and packing slips from the active batch",
+    text: "Download the batch pick list, packing slips and shortage CSV once only the orders that still need fulfillment remain active.",
+  },
+];
+
+export const EXCLUDED_FAQS: Faq[] = [
+  {
+    question: "How does KitPick identify a cancelled Shopify order?",
+    answer:
+      "KitPick marks an order cancelled when the Cancelled at column contains any timestamp or when Financial Status matches voided. With the default Exclude cancelled filter enabled, the entire order and all of its continuation rows stay off the pick list.",
+  },
+  {
+    question: "How are refunded and partially_refunded orders handled?",
+    answer:
+      "Both refunded and partially_refunded in Financial Status match the same refunded filter in KitPick. When Exclude refunded is on, neither order type enters component demand, so check partially refunded orders separately if remaining items still need to ship.",
+  },
+  {
+    question: "What if continuation rows have blank Financial Status or Cancelled at cells?",
+    answer:
+      "Shopify leaves order-level status columns blank on continuation rows for multi-item orders. KitPick reads Financial Status, Fulfillment Status and Cancelled at from the first row of each order number and applies them to every line item in that order.",
+  },
+  {
+    question: "Do excluded orders consume on-hand component inventory?",
+    answer:
+      "No. Order filters run before bundle expansion and stock allocation, so excluded cancelled, voided, refunded and fulfilled orders do not allocate stock or trigger false shortages.",
+  },
+];

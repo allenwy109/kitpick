@@ -15,6 +15,8 @@ CSV parsing and PDF/CSV generation are 100% browser-local. KitPick uses zero fil
 - [Nested bundle BOM expansion](https://kitpick.aiotfy.com/nested-bundle-bom-expansion/) - Multiply child quantities and correct cycles.
 - [Shopify continuation rows](https://kitpick.aiotfy.com/shopify-order-export-continuation-rows/) - Preserve order status and review exclusions.
 - [Held orders and restock gap](https://kitpick.aiotfy.com/held-orders-shortage-restock-gap/) - Calculate replenishment after ready shipments.
+- [Unmapped bundle SKUs on a pick list](https://kitpick.aiotfy.com/unmapped-bundle-sku-pick-list/) - Spot unexpanded kit codes and add missing BOM rows.
+- [Cancelled, voided and refunded orders](https://kitpick.aiotfy.com/refunded-cancelled-orders-shopify-pick-list/) - Verify how Shopify order exclusions run before stock checks.
 - [Pricing](https://kitpick.aiotfy.com/pricing/) - Check Free Starter export limits and planned tiers.
 - [Privacy](https://kitpick.aiotfy.com/privacy/) - Review browser processing, analytics and clearing data.
 
@@ -40,6 +42,12 @@ A: Yes. The full batch is visible. Exports apply exclusions first, take the firs
 
 Q: How do PDFs render CJK and accented text?
 A: Standard PDF fonts handle supported accented characters. For other text, including CJK, the browser draws labels on a canvas with available device fonts and embeds them as images. Check that the device has fonts for the required characters.
+
+Q: How does KitPick treat an unmapped bundle SKU?
+A: An unmatched SKU counts as one physical product per unit sold and appears in the unmapped warnings list (such as BOX-TASTER in the sample dataset). SKU matching ignores capitalization and outer spaces, so add missing component rows under the matching Bundle SKU in the BOM CSV and reload before printing.
+
+Q: How does KitPick exclude cancelled, voided and refunded Shopify orders?
+A: By default KitPick excludes orders with any Cancelled at timestamp or a voided Financial Status as cancelled, excludes both refunded and partially_refunded orders under the refunded filter, and excludes fulfilled orders. Continuation rows inherit these statuses from the first row of the same order number.
 
 ## Scope limits
 

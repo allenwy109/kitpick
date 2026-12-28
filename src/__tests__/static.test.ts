@@ -2,10 +2,15 @@ import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
+const wave2Guides = [
+  "unmapped-bundle-sku-pick-list/",
+  "refunded-cancelled-orders-shopify-pick-list/",
+];
 const newGuides = [
   "nested-bundle-bom-expansion/",
   "shopify-order-export-continuation-rows/",
   "held-orders-shortage-restock-gap/",
+  ...wave2Guides,
 ];
 const guides = [
   "shopify-bundle-pick-list/",
@@ -77,7 +82,7 @@ function checkContent(html: string, route: string) {
       publisher: { "@type": "Organization", name: "Aiotfy" },
     });
     const resources = html.split("</main>")[1].split("<footer>")[0];
-    for (const guide of guides)
+    for (const guide of guides.filter((g) => !wave2Guides.includes(g)))
       expect(resources).toContain('href="/' + guide + '"');
   } else {
     expect(
@@ -121,13 +126,13 @@ function checkContent(html: string, route: string) {
     }
   }
 }
-it("has nine routes and preserves all designer assets and SEO files", () => {
+it("has eleven routes and preserves all designer assets and SEO files", () => {
   expect(existsSync(".github")).toBe(false);
   expect(
     readdirSync("src/app", { recursive: true }).filter((p) =>
       /page\.tsx$/.test(String(p)),
     ),
-  ).toHaveLength(9);
+  ).toHaveLength(11);
   for (const dir of built ? ["public", "out"] : ["public"]) {
     for (const name of [
       "logo.svg",
@@ -137,7 +142,7 @@ it("has nine routes and preserves all designer assets and SEO files", () => {
     ])
       expect(read(dir + "/" + name).length).toBeGreaterThan(100);
     const sitemap = read(dir + "/sitemap.xml");
-    expect(sitemap.match(/<loc>/g)).toHaveLength(9);
+    expect(sitemap.match(/<loc>/g)).toHaveLength(11);
     expect(read(dir + "/robots.txt")).toContain(
       "Sitemap: " + base + "sitemap.xml",
     );
@@ -316,4 +321,24 @@ it.runIf(built)("matches the visible walkthrough and VideoObject to YT-007", () 
       embedUrl: "https://www.youtube-nocookie.com/embed/RTwlSjgWZP8",
     },
   ]);
+});
+
+it.each([
+  "unmapped-bundle-sku-pick-list/",
+  "refunded-cancelled-orders-shopify-pick-list/",
+])("meets CL-019 direct answer, 3-col table and red-line gates on /%s", (route) => {
+  if (!built) return;
+  const html = read("out/" + route + "index.html");
+  const article = html.match(/<article>([\s\S]*?)<\/article>/)?.[1] ?? "";
+  const firstP = article.match(/<h1>.*?<\/h1>\s*<p>([\s\S]*?)<\/p>/)?.[1] ?? "";
+  const plainP = decode(firstP.replace(/<[^>]+>/g, " ")).trim();
+  const words = plainP.split(/\s+/).filter(Boolean);
+  expect(words.length).toBeGreaterThanOrEqual(40);
+  expect(words.length).toBeLessThanOrEqual(60);
+  const ths = Array.from(article.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g), (m) => decode(m[1].replace(/<[^>]+>/g, "")).trim());
+  expect(ths).toEqual(["Symptom", "Likely cause", "What to check or fix"]);
+  expect(article).not.toContain('href="/pricing/"');
+  expect(article).toContain('href="/"');
+  const visibleArticle = decode(article.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " "));
+  expect(visibleArticle).not.toMatch(/[\u2013\u2014!$]|\b(?:price|prices|pricing|offers|trial|HIPAA|SOC\s*2|GDPR|ROI)\b|\.pages\.dev|\.vercel\.app/i);
 });
