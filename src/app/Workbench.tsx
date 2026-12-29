@@ -1,4 +1,5 @@
 "use client";
+import {hqEvent} from "../app/HqControls";
 import { useMemo, useState, useRef } from "react";
 import {
   FlaskConical,
@@ -186,7 +187,7 @@ export default function Workbench() {
     const v = ++versions.current[i];
     try {
       const content = await readFile(file);
-      if (v === versions.current[i]) update(i, { name: file.name, content });
+      if (v === versions.current[i]) { hqEvent('import'); update(i,{name:file.name,content}); }
     } catch (e) {
       if (v === versions.current[i]) {
         update(i, null);
@@ -194,7 +195,7 @@ export default function Workbench() {
       }
     }
   }
-  function sample() {
+  function sample() { hqEvent('sample');
     samples.forEach((content, i) =>
       update(i, {
         name: ["orders_export.csv", "kit_bom.csv", "inventory.csv"][i],
@@ -237,6 +238,7 @@ export default function Workbench() {
           "kitpick-batch-pick-list.csv",
           pickCsv(exportPicks, scopeName),
         );
+      hqEvent('result'); hqEvent('export');
     } catch (e) {
       setError((e as Error).message);
     } finally {
