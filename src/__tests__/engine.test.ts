@@ -66,8 +66,8 @@ describe("Shopify exports", () => {
         excludeCancelled: false,
         excludeRefunded: false,
         excludeFulfilled: false,
-      })[0].items,
-    ).toHaveLength(2);
+      }),
+    ).toHaveLength(0);
   });
   it("filters each status independently", () => {
     expect(orders).toHaveLength(8);
@@ -198,4 +198,21 @@ describe("whole-order reservations", () => {
       readyAllocated: 3,
     });
   });
+});
+
+describe("partial refunds", () => {
+  const parse = (rows:string) => parseShopify("Name,Lineitem sku,Lineitem name,Lineitem quantity,Financial Status,Lineitem net quantity\n#1,A,Tea,2,partially_refunded,"+rows);
+  it("uses net units once and drops fully returned lines", () => {
+    const result=filterOrders(parse("1\n#1,A,Tea,3,,0"));
+    expect(result[0].items.map(i=>i.qty)).toEqual([1]);
+    expect(filterOrders(result)).toEqual(result);
+    expect(filterOrders(parse("0"))).toHaveLength(0);
+  });
+  it("holds the entire order until all quantities are confirmed", () => {
+    const input=parse("1\n#1,B,Tea,2,,");
+    expect(filterOrders(input,{...defaults,excludeRefunded:false})).toHaveLength(0);
+    input[0].items[1].net=1;
+    expect(filterOrders(input)[0].items.map(i=>i.qty)).toEqual([1,1]);
+  });
+  it.each(["-1","3","1.5","NaN"])("rejects invalid net %s", value=>expect(()=>parse(value)).toThrow(/net quantity/));
 });
