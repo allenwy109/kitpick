@@ -1,4 +1,5 @@
 "use client";
+import {useAccess} from "../app/BillingAccount";
 import { useMemo, useState, useRef } from "react";
 import {
   FlaskConical,
@@ -205,7 +206,8 @@ export default function Workbench() {
     setTab(0);
     setSort({ column: 0, dir: 1 });
   }
-  const capped = active.length > limit;
+  const access = useAccess();
+  const capped = !access && active.length > limit;
   const exported = useMemo(
     () => (capped ? runBatch(active.slice(0, limit), bom, inventory) : batch),
     [active, capped, bom, inventory, batch],
@@ -218,6 +220,8 @@ export default function Workbench() {
     setBusy(true);
     setError("");
     try {
+      if (access && active.length > limit && !(await access.verify()))
+        throw Error("Access expired. Review your purchases.");
       if (tab === 2)
         download("kitpick-shortage-list.csv", shortageCsv(exported.shortages));
       else if (tab === 1)
