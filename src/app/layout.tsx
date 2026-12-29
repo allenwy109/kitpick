@@ -1,3 +1,4 @@
+import BillingAccount from "./BillingAccount";
 import { SITE_URL } from "./geo";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/plus-jakarta-sans/index.css";
@@ -39,6 +40,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </footer>
+      <BillingAccount product="kitpick" origin="https://kitpick.aiotfy.com" />
       </body>
     </html>
   );
