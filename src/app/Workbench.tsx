@@ -375,6 +375,18 @@ export default function Workbench() {
             </p>
           ),
       )}
+      {!blocked && orders.length>0 && <details>
+        <summary>Order review: {orders.length-active.length} excluded once</summary>
+        <p>A partial refund does not identify returned SKUs. Verify quantities before including that order. Only mapped kits expand into components.</p>
+        {orders.map(o=><div key={o.number}>
+          <strong>{o.number}: {active.includes(o)?"Included":"Excluded"}</strong>
+          <p>{[o.isCancelled?"Cancelled":"",o.isRefunded?o.financialStatus:"",o.isFulfilled?"Already fulfilled":""].filter(Boolean).join(" / ")}</p>
+          {o.items.map((item,i)=>{
+            const components=bom?.get(item.sku.trim().toUpperCase())
+            return <p key={i}>{item.sku} x {item.qty}: {components?components.map(c=>c.sku+" x "+Number((c.qty*item.qty).toPrecision(15))).join(", "):batch.warnings.includes(item.sku)?"Unmapped, counted as a single SKU":"Individual item"}</p>
+          })}
+        </div>)}
+      </details>}
       {!!batch.warnings.length && !blocked && (
         <p className="alert">
           <TriangleAlert />
