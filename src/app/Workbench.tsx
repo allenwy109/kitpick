@@ -1,5 +1,4 @@
 "use client";
-import {useAccess} from "./billingAccess";
 import { useMemo, useState, useRef } from "react";
 import {
   FlaskConical,
@@ -41,6 +40,7 @@ import {
 } from "../lib/exporters";
 import { samples } from "../lib/sampleData";
 import { plural } from "../lib/format";
+import {useAccess} from "../app/BillingAccount";
 import ScrollTable from "./ScrollTable";
 import Illustration from "./Illustration";
 
@@ -206,7 +206,7 @@ export default function Workbench() {
     setTab(0);
     setSort({ column: 0, dir: 1 });
   }
-  const access = useAccess();
+  const access = useAccess(sources);
   const capped = !access && active.length > limit;
   const exported = useMemo(
     () => (capped ? runBatch(active.slice(0, limit), bom, inventory) : batch),

@@ -27,3 +27,14 @@ export function applyOrderStatus(status: string, storage: Pick<Storage, "removeI
   if (action.clear) storage.removeItem(key);
   return action;
 }
+
+export async function activateProject(
+  readProject: () => string | null,
+  sku: string,
+  activate: (workspace: string) => Promise<{ sku: string; workspace: string }>,
+) {
+  const workspace = readProject();
+  if (!workspace) return false;
+  const grant = await activate(workspace);
+  return grant.sku === sku && grant.workspace === workspace && readProject() === workspace;
+}

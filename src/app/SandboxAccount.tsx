@@ -1,8 +1,8 @@
 "use client";
 import {useEffect, useState, useRef} from "react";
 
-import { publish } from "./billingAccess";
-import { applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+import { publish, readProject } from "./billingAccess";
+import { activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
 
 type Order = {
   id: string; sku: string; status: string; active: boolean; manageable: boolean;
@@ -49,6 +49,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
       body:JSON.stringify({...args,product}),credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
     if(path==="order-status"&&r.status===404&&(await r.json()).error==="order_not_found")
       return {status:"missing"};
+    if(r.status===401 && args.token && args.token===session.current) reset();
     if(!r.ok)throw Error(r.status===401?"Please verify your email again.":r.status===403?"Check your code or request a new one.":"Unable to complete this request. Please try again later.");
     const value=await r.json();
     if(value.sandbox!==true)throw Error("Invalid billing response.");
@@ -101,14 +102,26 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     try {
       const data=await call("account/history",{token:key});
       if(seq!==revision.current||session.current!==key)return false;
-      const allowed=data.orders.some((o:Order)=>o.sku===pilot&&o.status==="paid"&&o.active===true&&
+      const order: Order | undefined=data.orders.find((o:Order)=>o.sku===pilot&&o.status==="paid"&&o.active===true&&
         (product==="localledger"||(o.paid_until&&Date.parse(o.paid_until)>Date.now())));
       setOrders(data.orders);
-      publish(allowed?{verify:()=>refresh(key)}:null);
-      return allowed;
+      publish(order ? {verify: () => verifyExport(key, order)} : null);
+      return !!order;
     }catch(e){
       if(seq===revision.current){publish(null);setOrders([])}
       throw e;
+    }
+  }
+  async function verifyExport(token: string, order: Order) {
+    if (session.current !== token) return false;
+    try {
+      const granted = await activateProject(readProject, order.sku, workspace =>
+        call("account/activate", {token, id: order.id, sku: order.sku, workspace})
+      );
+      return granted && session.current === token;
+    } catch (error) {
+      if (session.current === token) publish(null);
+      throw error;
     }
   }
   function reset(){

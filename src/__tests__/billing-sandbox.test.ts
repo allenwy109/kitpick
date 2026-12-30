@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+import { activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
 
 describe("CLIENT-01 sandbox origin", () => {
   const origin = "https://billing-sandbox.aiotfy.com";
@@ -52,5 +52,32 @@ describe("CLIENT-08 checkout session", () => {
 
   it("blocks unknown states without discarding the claim", () => {
     expect(check("unknown")).toMatchObject({ retry: false, stored: claim });
+  });
+});
+
+describe("CLIENT-06 project activation", () => {
+  it("requires a local project before requesting a grant", async () => {
+    expect(await activateProject(() => null, "pro", async () => {
+      throw Error("unexpected activation");
+    })).toBe(false);
+  });
+
+  it.each([
+    ["pro", "batch", true],
+    ["other", "batch", false],
+    ["pro", "other", false],
+  ] as const)("checks the returned %s grant for %s", async (sku, workspace, expected) => {
+    expect(await activateProject(() => "batch", "pro", async requested => {
+      expect(requested).toBe("batch");
+      return { sku, workspace };
+    })).toBe(expected);
+  });
+
+  it("rejects an in-flight grant after a file change", async () => {
+    let project = "first";
+    expect(await activateProject(() => project, "pro", async workspace => {
+      project = "second";
+      return { sku: "pro", workspace };
+    })).toBe(false);
   });
 });
