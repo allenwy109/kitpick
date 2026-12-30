@@ -1,5 +1,5 @@
 "use client";
-import {useAccess} from "../app/BillingAccount";
+import {useAccess} from "./billingAccess";
 import { useMemo, useState, useRef } from "react";
 import {
   FlaskConical,

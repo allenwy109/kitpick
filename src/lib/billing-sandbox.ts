@@ -1,0 +1,29 @@
+export function sandboxOrigin(value: string | undefined) {
+  return value === "https://billing-sandbox.aiotfy.com" ? value : "";
+}
+
+function orderAction(status: string) {
+  switch (status) {
+    case "missing":
+    case "created":
+    case "open":
+    case "pending":
+      return { retry: true, clear: false, notice: "Payment pending. Retry to resume checkout." };
+    case "expired":
+    case "failed":
+    case "refunded":
+      return { retry: false, clear: true, notice: `Checkout ${status}. Start a new checkout to try again.` };
+    case "paid":
+      return { retry: false, clear: true, notice: "Payment received. Verify your email to see purchases." };
+    case "suspended":
+      return { retry: false, clear: false, notice: "Payment is under review. Please wait before retrying." };
+    default:
+      return { retry: false, clear: false, notice: "Check your purchase status before retrying." };
+  }
+}
+
+export function applyOrderStatus(status: string, storage: Pick<Storage, "removeItem">, key: string) {
+  const action = orderAction(status);
+  if (action.clear) storage.removeItem(key);
+  return action;
+}

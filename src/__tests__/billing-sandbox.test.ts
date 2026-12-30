@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+
+describe("CLIENT-01 sandbox origin", () => {
+  const origin = "https://billing-sandbox.aiotfy.com";
+  it("accepts the exact sandbox origin", () => {
+    expect(sandboxOrigin(origin)).toBe(origin);
+  });
+
+  it.each([
+    undefined, "", "https://billing.aiotfy.com", "https://other.billing-sandbox.aiotfy.com",
+    "http://billing-sandbox.aiotfy.com", origin + ".example.org", origin + ":443",
+    origin + "/", origin + "?test", origin + "#test", origin + "\n",
+  ])("disables billing for %j", value => {
+    expect(sandboxOrigin(value)).toBe("");
+  });
+});
+
+describe("CLIENT-08 checkout session", () => {
+  const key = "billing:test:kitpick:pro";
+  const claim = JSON.stringify({ id: "order", sku: "pro", claim: "original" });
+
+  function check(status: string) {
+    const items = new Map([[key, claim]]);
+    const action = applyOrderStatus(status, { removeItem: k => items.delete(k) }, key);
+    return { ...action, stored: items.get(key) };
+  }
+
+  it.each(["pending", "created", "open", "missing"])("reuses the same claim for %s", status => {
+    expect(check(status)).toMatchObject({ retry: true, stored: claim });
+  });
+
+  it.each(["expired", "failed", "refunded"])("allows a fresh checkout after %s", status => {
+    const result = check(status);
+    expect(result.stored).toBeUndefined();
+    expect(result.retry).toBe(false);
+    expect(result.notice).toContain(status);
+  });
+
+  it("keeps suspended orders locked for review", () => {
+    expect(check("suspended")).toMatchObject({
+      retry: false, stored: claim, notice: expect.stringMatching(/review/i),
+    });
+  });
+
+  it("confirms payment and clears the pending lock", () => {
+    const result = check("paid");
+    expect(result.notice).toMatch(/payment received/i);
+    expect(result.retry).toBe(false);
+    expect(result.stored).toBeUndefined();
+  });
+
+  it("blocks unknown states without discarding the claim", () => {
+    expect(check("unknown")).toMatchObject({ retry: false, stored: claim });
+  });
+});
