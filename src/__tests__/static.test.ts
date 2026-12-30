@@ -221,7 +221,7 @@ if (process.env.KITPICK_CHECK_LINKS === "1") {
 it("discloses cookieless analytics and keeps file processing local", () => {
   const copy = read("src/app/privacy/page.tsx").replace(/\s+/g, " ");
   expect(copy).toContain(
-    "only cookieless Cloudflare Web Analytics at the edge",
+    "cookieless Cloudflare Web Analytics at the edge",
   );
   expect(copy).toContain("page performance and aggregate pageviews");
   expect(copy).toContain("File processing makes no network requests");

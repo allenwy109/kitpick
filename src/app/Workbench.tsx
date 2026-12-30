@@ -1,6 +1,6 @@
 "use client";
 import {hqEvent} from "../app/HqControls";
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   FlaskConical,
   LockKeyhole,
@@ -129,6 +129,7 @@ export default function Workbench() {
     [drag, setDrag] = useState(-1);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const uploads = useRef(new WeakSet<Source>());
   const versions = useRef([0, 0, 0]);
   const { orders, bom, inventory, errors } = useMemo(
     () => parse(sources),
@@ -181,6 +182,16 @@ export default function Workbench() {
     ],
   ] as const;
   const blocked = errors.some(Boolean);
+  const included = useMemo(() => new Set(active.map(order => order.number)), [active]);
+  const previewed = useRef(new WeakSet<typeof sources>());
+  useEffect(() => {
+    sources.forEach((source,i) => {
+      if (source && uploads.current.delete(source) && !errors[i]) hqEvent("import");
+    });
+    if (blocked || !active.length || previewed.current.has(sources)) return;
+    previewed.current.add(sources);
+    hqEvent("result");
+  }, [sources, errors, blocked, active.length]);
   function update(i: number, value: Source | null) {
     versions.current[i]++;
     if (i === 0) setConfirmed({});
@@ -194,7 +205,11 @@ export default function Workbench() {
     const v = ++versions.current[i];
     try {
       const content = await readFile(file);
-      if (v === versions.current[i]) { hqEvent('import'); update(i,{name:file.name,content}); }
+      if (v === versions.current[i]) {
+        const source = {name:file.name,content};
+        uploads.current.add(source);
+        update(i,source);
+      }
     } catch (e) {
       if (v === versions.current[i]) {
         update(i, null);
@@ -245,7 +260,7 @@ export default function Workbench() {
           "kitpick-batch-pick-list.csv",
           pickCsv(exportPicks, scopeName),
         );
-      hqEvent('result'); hqEvent('export');
+      hqEvent('export');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -386,7 +401,7 @@ export default function Workbench() {
         <summary>Order review: {orders.length-active.length} excluded once</summary>
         <p>Partially refunded orders are held until every line has a remaining quantity. Import Lineitem net quantity or enter whole units below, including 0 for returned lines. Confirmed net units pass the refund filter. Only mapped kits expand into components.</p>
         {orders.map(o=><div key={o.number}>
-          <strong>{o.number}: {active.some(a=>a.number===o.number)?"Included":"Excluded"}</strong>
+          <strong>{o.number}: {included.has(o.number)?"Included":"Excluded"}</strong>
           <p>{[o.isCancelled?"Cancelled":"",o.isRefunded?o.financialStatus:"",o.isFulfilled?"Already fulfilled":""].filter(Boolean).join(" / ")}</p>
           {o.items.map((item,i)=>{
             const components=bom?.get(item.sku.trim().toUpperCase())

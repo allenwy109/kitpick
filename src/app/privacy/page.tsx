@@ -29,7 +29,7 @@ export default function Page() {
       </p>
       <h2>Network activity</h2>
       <p>
-        KitPick uses only cookieless Cloudflare Web Analytics at the edge to
+        KitPick uses cookieless Cloudflare Web Analytics at the edge to
         measure page performance and aggregate pageviews. File processing makes
         no network requests. KitPick never collects, logs, or uploads order
         CSVs, BOM tables, inventory files, or customer addresses. KitPick uses
@@ -42,6 +42,10 @@ export default function Page() {
         questions, contact <Email />. Please leave customer records out of
         support messages.
       </p>
+      <section>
+        <h2>Optional HQ analytics</h2>
+        <p>Your browser saves your choice in localStorage. If you opt in, Aiotfy HQ receives usage events at events.aiotfy.com/v1/events with a random visitor ID valid for up to 30 days in localStorage, a session ID, channel and campaign code. Optional feedback sends only the product, a submission ID, topic, rating and reason to events.aiotfy.com/v1/feedback. Neither request includes filenames or file contents. To withdraw, select HQ analytics · change and then No thanks. Do Not Track and Global Privacy Control block both requests.</p>
+      </section>
     </Guide>
   );
 }

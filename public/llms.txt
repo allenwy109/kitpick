@@ -4,7 +4,7 @@
 
 ## Privacy and analytics
 
-CSV parsing and PDF/CSV generation are 100% browser-local. KitPick uses zero file uploads, no cookies, no localStorage and no remote AI services. File processing makes no network requests. The site uses only cookieless Cloudflare Web Analytics at the edge for aggregate page performance and pageviews.
+CSV parsing and PDF/CSV generation are 100% browser-local. KitPick uses zero file uploads, no cookies, no remote AI services. File processing makes no network requests. The site uses cookieless Cloudflare Web Analytics at the edge for aggregate page performance and pageviews.
 
 ## Canonical pages
 
@@ -54,3 +54,7 @@ A: By default KitPick excludes orders with any Cancelled at timestamp or a voide
 - Reservations stay in the current browser session and never update Shopify.
 - Partially refunded orders require manual review and use original line quantities.
 - Free Starter exports the first 25 active orders per batch.
+
+## Optional HQ analytics
+
+Your browser saves your choice in localStorage. If you opt in, Aiotfy HQ receives usage events at events.aiotfy.com/v1/events with a random visitor ID valid for up to 30 days in localStorage, a session ID, channel and campaign code. Optional feedback sends only the product, a submission ID, topic, rating and reason to events.aiotfy.com/v1/feedback. Neither request includes filenames or file contents. To withdraw, select HQ analytics · change and then No thanks. Do Not Track and Global Privacy Control block both requests.
