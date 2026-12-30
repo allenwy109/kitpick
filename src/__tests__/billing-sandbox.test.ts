@@ -1,5 +1,25 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+
+it("CLIENT-09 keeps the retired billing workflow out of the repository", () => {
+  expect(existsSync(".github/workflows/billing-check.yml")).toBe(false);
+});
+
+describe("HUB-19 verified checkout", () => {
+  const source = readFileSync("src/app/SandboxAccount.tsx", "utf8");
+
+  it("prompts for email verification and gates the checkout button", () => {
+    expect(source).toMatch(/pilot\s*&&\s*!token\s*&&\s*<p>Verify your email before checkout/);
+    expect(source).toMatch(/pilot\s*&&\s*token\s*&&\s*<button[^]*?run\(checkout\)/);
+  });
+
+  it("adds the token only to checkout and keeps the stored claim separate", () => {
+    expect(source).toContain('call("checkout",{...info,token})');
+    expect(source).toContain('call("order-status", info)');
+    expect(source).toContain("sessionStorage.setItem(key,JSON.stringify(info))");
+  });
+});
 
 describe("CLIENT-01 sandbox origin", () => {
   const origin = "https://billing-sandbox.aiotfy.com";

@@ -91,7 +91,11 @@ export default function SandboxAccount({product, origin}: {product:string; origi
         return;
       }
     }
-    const data=await call("checkout",info);
+    if (!token || token !== session.current) {
+      setNotice("Verify your email before checkout.");
+      return;
+    }
+    const data=await call("checkout",{...info,token});
     const url=new URL(data.url);
     if(data.id!==info.id||url.origin!=="https://checkout.stripe.com")throw Error("Invalid checkout.");
     location.assign(url.href);
@@ -131,7 +135,8 @@ export default function SandboxAccount({product, origin}: {product:string; origi
   return <aside aria-label="Sandbox billing" style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
     <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions · Sandbox</button>
     {show&&<div style={{display:"grid",gap:12,paddingTop:12}}>
-      {pilot&&<button type="button" disabled={busy} onClick={()=>run(checkout)}>
+      {pilot&&!token&&<p>Verify your email before checkout.</p>}
+      {pilot&&token&&<button type="button" disabled={busy} onClick={()=>run(checkout)}>
         {pilot==="all"?"Test All-Access · US$49 once":"Test Pro · US$19/month"} + applicable tax
       </button>}
       {!token?<form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void run(async()=>{
@@ -140,7 +145,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
       })}}>
         <label>Purchase email <input type="email" autoComplete="email" required readOnly={sent} value={email} onChange={e=>setEmail(e.target.value)}/></label>
         {sent&&<label>Verification code <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" value={code} onChange={e=>setCode(e.target.value)}/></label>}
-        <button disabled={busy}>{sent?"Restore purchases":"Email me a code"}</button>
+        <button disabled={busy}>{sent?"Verify email":"Email me a code"}</button>
         {sent&&<button type="button" disabled={busy} onClick={reset}>Start again</button>}
       </form>:<>
         <button type="button" disabled={busy} onClick={()=>run(async()=>{await refresh(token)})}>Refresh purchases</button>
