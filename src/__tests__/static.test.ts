@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { it, expect } from "vitest";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, lstatSync, existsSync, readdirSync } from "node:fs";
 const wave2Guides = [
   "unmapped-bundle-sku-pick-list/",
   "refunded-cancelled-orders-shopify-pick-list/",
@@ -127,7 +127,7 @@ function checkContent(html: string, route: string) {
   }
 }
 it("has eleven routes and preserves all designer assets and SEO files", () => {
-  expect(existsSync(".github")).toBe(false);
+  checkWorkflows();
   expect(
     readdirSync("src/app", { recursive: true }).filter((p) =>
       /page\.tsx$/.test(String(p)),
@@ -151,6 +151,23 @@ it("has eleven routes and preserves all designer assets and SEO files", () => {
     for (const route of routes) {
       expect(sitemap).toContain("<loc>" + base + route + "</loc>");
       expect(llms).toContain("(" + base + route + ")");
+    }
+  }
+
+  function checkWorkflows() {
+    for (const dir of ["public", "out"])
+      expect(existsSync(dir + "/.github")).toBe(false);
+    expect(readdirSync(".github")).toEqual(["workflows"]);
+    const reviewed: Record<string, string> = {
+      "billing-check.yml": "7a8aa66e47d03432c289d1667e8c78b30dd4afc1631ef271ba6a696d73ad6479",
+    };
+    if (existsSync("src/app/HqControls.tsx"))
+      reviewed["hq-client.yml"] = "61a9d7853c59f4dbea5528dd80837d94cbf85406b962fd19cbb7bd8a8b70ca9e";
+    expect(readdirSync(".github/workflows").sort()).toEqual(Object.keys(reviewed).sort());
+    for (const [file, hash] of Object.entries(reviewed)) {
+      const path = ".github/workflows/" + file;
+      expect(lstatSync(path).isFile()).toBe(true);
+      expect(createHash("sha256").update(readFileSync(path)).digest("hex")).toBe(hash);
     }
   }
 });

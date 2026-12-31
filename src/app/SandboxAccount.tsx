@@ -2,7 +2,7 @@
 import {useEffect, useState, useRef} from "react";
 
 import { publish, readProject } from "./billingAccess";
-import { activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+import { activationPayload, activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
 
 type Order = {
   id: string; sku: string; status: string; active: boolean; manageable: boolean;
@@ -44,7 +44,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     return ()=>{clearInterval(timer);window.removeEventListener("focus",check)};
   },[token]);
   if(!host || !api)return null;
-  async function call(path:string, args:Record<string,string>){
+  async function call(path:string, args:Record<string,unknown>){
     const r=await fetch(api+"/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...args,product}),credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
     if(path==="order-status"&&r.status===404&&(await r.json()).error==="order_not_found")
@@ -123,8 +123,8 @@ export default function SandboxAccount({product, origin}: {product:string; origi
   async function verifyExport(token: string, order: Order) {
     if (session.current !== token) return false;
     try {
-      const granted = await activateProject(readProject, order.sku, workspace =>
-        call("account/activate", {token, id: order.id, sku: order.sku, workspace})
+      const granted = await activateProject(readProject, order.sku, async workspace =>
+        call("account/activate", await activationPayload(token, order.id, order.sku, workspace))
       );
       return granted && session.current === token;
     } catch (error) {

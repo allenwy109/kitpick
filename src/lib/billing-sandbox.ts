@@ -38,3 +38,13 @@ export async function activateProject(
   const grant = await activate(workspace);
   return grant.sku === sku && grant.workspace === workspace && readProject() === workspace;
 }
+
+export async function activationPayload(
+  token: string, id: string, sku: string, workspace: string,
+) {
+  const v = "kitpick:v1";
+  const input = JSON.stringify([v, "commitment", "unmetered:" + sku]);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  const c = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  return { token, id, sku, workspace, commitment: { v, c } };
+}

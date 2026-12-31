@@ -1,9 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+import { activationPayload, activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
 
-it("CLIENT-09 keeps the retired billing workflow out of the repository", () => {
-  expect(existsSync(".github/workflows/billing-check.yml")).toBe(false);
+it("runs billing checks on pull requests", () => {
+  const workflow = readFileSync(".github/workflows/billing-check.yml", "utf8");
+  for (const step of ["pull_request", "npm run typecheck", "npm test"])
+    expect(workflow).toContain(step);
 });
 
 describe("HUB-19 verified checkout", () => {
@@ -100,4 +102,11 @@ describe("CLIENT-06 project activation", () => {
       return { sku: "pro", workspace };
     })).toBe(false);
   });
+});
+
+it("uses a stable Pro commitment across unmetered projects", async () => {
+  const first = await activationPayload("token", "order", "pro", "one");
+  const second = await activationPayload("token", "order", "pro", "two");
+  expect(first.commitment).toEqual({ v: "kitpick:v1", c: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  expect(second.commitment).toEqual(first.commitment);
 });
