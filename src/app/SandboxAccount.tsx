@@ -2,7 +2,7 @@
 import {useEffect, useState, useRef} from "react";
 
 import { publish, readProject } from "./billingAccess";
-import { activationPayload, activateProject, applyOrderStatus, billingOrigin, sandboxApi, buyerKey, checkMode } from "../lib/billing-sandbox";
+import { activationPayload, activateProject, applyLiveReturn, applyOrderStatus, billingOrigin, sandboxApi, buyerKey, checkMode } from "../lib/billing-sandbox";
 
 type Order = {
   id: string; sku: string; status: string; active: boolean; manageable: boolean;
@@ -70,14 +70,17 @@ export default function SandboxAccount({product, origin}: {product:string; origi
   }
   async function pollReturn() {
     const key = sandbox ? base : sessionStorage.getItem(base + ":current");
-    const info = key && (sandbox || key.startsWith(base + ":"))
-      ? JSON.parse(sessionStorage.getItem(key) || "null") : null;
-    if (!key || !info) {
+    const cached = key && (sandbox || key.startsWith(base + ":"))
+      ? sessionStorage.getItem(key) : null;
+    const info = cached && JSON.parse(cached);
+    if (!key || !cached || !info) {
       setNotice("Verify your email to see purchases.");
       return;
     }
     for (let attempt = 0; attempt < 5; attempt++) {
-      const action = await checkOrder(key, info);
+      const action = sandbox
+        ? await checkOrder(key, info)
+        : applyLiveReturn((await call("order-status", info)).status, key, cached, base + ":current");
       if (!action.retry || attempt === 4) {
         setNotice(action.notice);
         return;

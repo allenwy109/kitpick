@@ -21,7 +21,7 @@ function orderAction(status: string) {
     case "created":
     case "open":
     case "pending":
-      return { retry: true, clear: false, notice: "Payment pending. Retry to resume checkout." };
+      return { retry: true, clear: false, notice: "Your payment is processing. Check your purchases again shortly." };
     case "expired":
     case "failed":
     case "refunded":
@@ -38,6 +38,17 @@ function orderAction(status: string) {
 export function applyOrderStatus(status: string, storage: Pick<Storage, "removeItem">, key: string) {
   const action = orderAction(status);
   if (action.clear) storage.removeItem(key);
+  return action;
+}
+
+// A live return can precede the webhook. Keep polling only in memory.
+export function applyLiveReturn(status: string, key: string, cached: string, current: string) {
+  const action = orderAction(status);
+  if ((action.clear || status === "pending" || status === "suspended") &&
+      sessionStorage.getItem(key) === cached) {
+    sessionStorage.removeItem(key);
+    if (sessionStorage.getItem(current) === key) sessionStorage.removeItem(current);
+  }
   return action;
 }
 
