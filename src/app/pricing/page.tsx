@@ -23,19 +23,19 @@ export default function Page() {
             "Free Starter",
             "$0",
             "Available now",
-            "Full workbench, sample dataset, bundle expansion, shortage checks and PDF and CSV exports.",
+            "Try the sample data, expand bundles, check shortages and export PDFs and CSVs for up to 25 active orders per batch.",
           ],
           [
             "Single Store Pro",
             "$19/mo",
             live ? "Available now" : "Early access",
-            "Unlimited orders per batch, saved browser presets and priority support.",
+            "Export PDF and CSV files for all active orders without the 25-order limit.",
           ],
           [
             "Multi-Store Warehouse",
             "$39/mo",
             "Early access",
-            "All Pro features plus multiple Shopify store CSV batches, multi-warehouse bin templates and team onboarding.",
+            "Planned features include multi-store batches, warehouse templates and team onboarding.",
           ],
         ].map(([name, price, tag, description], i) => (
           <section className="card p-5" key={name}>
@@ -63,11 +63,10 @@ export default function Page() {
           ["Local processing and full previews", "Yes", "Yes", "Yes"],
           [
             "PDF and CSV exports per batch",
-            "First 25 orders",
-            "Unlimited",
-            "Unlimited",
+            "First 25 active orders",
+            "All active orders",
+            "All active orders",
           ],
-          ["Browser presets and priority support", "No", "Yes", "Yes"],
           ["Multi-store batches and warehouse templates", "No", "No", "Yes"],
           ["Team onboarding", "No", "No", "Yes"],
         ]}

@@ -43,6 +43,10 @@ it("links only the live paid plans to the verification panel", async () => {
   expect(warehouse).not.toContain("#billing-account");
   expect(html).toContain("Early access");
   expect(html).toContain("Subscribe to Pro");
+  expect(html).toContain("without the 25-order limit");
+  expect(html).toContain("First 25 active orders");
+  expect(html).not.toMatch(/preset|priority support/i);
+  expect(warehouse).toContain("$39/mo");
 });
 
 it("keeps purchases unavailable without billing", async () => {
