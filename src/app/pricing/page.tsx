@@ -1,10 +1,14 @@
 import { Guide, Table, Email } from "../Guide";
 import { seo } from "../seo";
 const route = "pricing/";
+const live =
+  process.env.NEXT_PUBLIC_BILLING_ORIGIN === "https://billing.aiotfy.com";
 export const metadata = seo(
   route,
   "Pricing and Export Limits | KitPick",
-  "Use Free Starter for batches of up to 25 exported orders. Compare upcoming Pro and Multi-Store Warehouse plans.",
+  live
+    ? "Compare Free Starter and Single Store Pro. Multi-Store Warehouse is in early access."
+    : "Use Free Starter for batches of up to 25 exported orders. Compare upcoming Pro and Multi-Store Warehouse plans.",
 );
 export default function Page() {
   return (
@@ -24,7 +28,7 @@ export default function Page() {
           [
             "Single Store Pro",
             "$19/mo",
-            "Early access",
+            live ? "Available now" : "Early access",
             "Unlimited orders per batch, saved browser presets and priority support.",
           ],
           [
@@ -33,19 +37,29 @@ export default function Page() {
             "Early access",
             "All Pro features plus multiple Shopify store CSV batches, multi-warehouse bin templates and team onboarding.",
           ],
-        ].map(([name, price, tag, description]) => (
+        ].map(([name, price, tag, description], i) => (
           <section className="card p-5" key={name}>
             <span className="chip">{tag}</span>
             <h3 className="mt-3">{name}</h3>
             <b className="text-3xl block my-3">{price}</b>
             <p className="text-sm">{description}</p>
+            {live && i === 1 && (
+              <a className="btn primary mt-3" href="#billing-account">
+                Subscribe to Pro
+              </a>
+            )}
           </section>
         ))}
       </div>
       <h2>Compare plans</h2>
       <Table
         rows={[
-          ["Feature", "Free Starter", "Pro (planned)", "Warehouse (planned)"],
+          [
+            "Feature",
+            "Free Starter",
+            live ? "Pro" : "Pro (planned)",
+            "Warehouse (planned)",
+          ],
           ["Local processing and full previews", "Yes", "Yes", "Yes"],
           [
             "PDF and CSV exports per batch",
@@ -65,11 +79,21 @@ export default function Page() {
         then applies your Ready, Held or All selection. Full previews can
         therefore differ from the downloaded totals.
       </p>
-      <h2>Request early access</h2>
-      <p>
-        Stripe Live checkout is being configured. Paid features are planned and
-        checkout is unavailable. Email <Email /> to request early access.
-      </p>
+      {live ? (
+        <p>
+          Verify your email to subscribe to Pro. Multi-Store Warehouse is not
+          yet available for purchase.
+        </p>
+      ) : (
+        <>
+          <h2>Request early access</h2>
+          <p>
+            Stripe Live checkout is being configured. Paid features are planned
+            and checkout is unavailable. Email <Email /> to request early
+            access.
+          </p>
+        </>
+      )}
     </Guide>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useBillingPanel } from "./useBillingPanel";
 import {useEffect, useState, useRef} from "react";
 
 import { publish, readProject } from "./billingAccess";
@@ -22,6 +23,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
   const [host,setHost]=useState(false);
+  const panel = useBillingPanel(host, show, notice, setShow, setNotice);
   const pilot=product==="kitpick"?"pro":product==="localledger"?"all":"";
   const base = `billing:${sandbox ? "test" : "live"}:${product}:${pilot}`;
   useEffect(() => {
@@ -144,7 +146,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     session.current="";revision.current++;publish(null);
     setOrders([]);setToken("");setSent(false);setCode("");setEmail("");setNotice("");
   }
-  return <aside aria-label={sandbox ? "Sandbox billing" : "Billing"} style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
+  return <aside ref={panel} tabIndex={-1} id="billing-account" aria-label={sandbox ? "Sandbox billing" : "Billing"} style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
     <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions{sandbox && " · Sandbox"}</button>
     {show&&<div style={{display:"grid",gap:12,paddingTop:12}}>
       {pilot&&!token&&<p>Verify your email before checkout.</p>}
