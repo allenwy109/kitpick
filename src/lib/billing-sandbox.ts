@@ -1,5 +1,18 @@
-export function sandboxOrigin(value: string | undefined) {
-  return value === "https://billing-sandbox.aiotfy.com" ? value : "";
+export const sandboxApi = "https://billing-sandbox.aiotfy.com";
+
+export function billingOrigin(value: string | undefined) {
+  return value === sandboxApi || value === "https://billing.aiotfy.com" ? value : "";
+}
+
+export function checkMode(value: { sandbox?: unknown }, sandbox: boolean) {
+  if (value.sandbox !== sandbox) throw Error("Invalid billing response.");
+}
+
+// Keep the buyer's email out of storage while isolating live checkout retries.
+export async function buyerKey(base: string, email: string) {
+  const bytes = new TextEncoder().encode(email.trim().toLowerCase());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return base + ":" + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
 
 function orderAction(status: string) {

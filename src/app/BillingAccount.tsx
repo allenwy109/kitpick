@@ -2,8 +2,8 @@
 import { lazy, Suspense } from "react";
 export {useAccess} from "./billingAccess";
 
-// next.config inlines an empty string for unset or invalid sandbox origins.
-const Sandbox = process.env.NEXT_PUBLIC_BILLING_SANDBOX
+// next.config inlines an empty string for unset or invalid billing origins.
+const Sandbox = process.env.NEXT_PUBLIC_BILLING_ORIGIN
   ? lazy(() => import("./SandboxAccount"))
   : null;
 

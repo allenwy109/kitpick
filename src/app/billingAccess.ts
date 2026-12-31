@@ -24,7 +24,7 @@ export function readProject() {
 export function useAccess(sources: readonly unknown[]){
   // The workbench replaces sources only on file changes. Keep file data local.
   useLayoutEffect(() => {
-    if (!process.env.NEXT_PUBLIC_BILLING_SANDBOX) return;
+    if (!process.env.NEXT_PUBLIC_BILLING_ORIGIN) return;
     try {
       if (!sources[0]) {
         sessionStorage.removeItem(projectKey);

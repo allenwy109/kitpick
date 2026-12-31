@@ -2,7 +2,7 @@
 import {useEffect, useState, useRef} from "react";
 
 import { publish, readProject } from "./billingAccess";
-import { activationPayload, activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+import { activationPayload, activateProject, applyOrderStatus, billingOrigin, sandboxApi, buyerKey, checkMode } from "../lib/billing-sandbox";
 
 type Order = {
   id: string; sku: string; status: string; active: boolean; manageable: boolean;
@@ -11,7 +11,8 @@ type Order = {
 };
 
 export default function SandboxAccount({product, origin}: {product:string; origin:string}) {
-  const api=sandboxOrigin(process.env.NEXT_PUBLIC_BILLING_SANDBOX);
+  const api=billingOrigin(process.env.NEXT_PUBLIC_BILLING_ORIGIN);
+  const sandbox = api === sandboxApi;
   const [show,setShow]=useState(false);
   const [email,setEmail]=useState("");
   const [code,setCode]=useState("");
@@ -22,7 +23,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
   const [busy,setBusy]=useState(false);
   const [host,setHost]=useState(false);
   const pilot=product==="kitpick"?"pro":product==="localledger"?"all":"";
-  const key = "billing:test:" + product + ":" + pilot;
+  const base = `billing:${sandbox ? "test" : "live"}:${product}:${pilot}`;
   useEffect(() => {
     if (!api || window.location.origin !== origin) return;
     setHost(true);
@@ -32,7 +33,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     url.searchParams.delete("billing");
     history.replaceState(history.state, "", url.href);
     if (pilot) void run(pollReturn);
-  }, [api, origin, pilot, product]);
+  }, [api, origin, pilot, base, sandbox]);
   const session=useRef("");
   const revision=useRef(0);
   useEffect(()=>()=>{session.current="";revision.current++;publish(null)},[]);
@@ -56,25 +57,27 @@ export default function SandboxAccount({product, origin}: {product:string; origi
       throw Error(code==="commitment_mismatch"?"This workspace belongs to different material. Activate a new slot or contact support for audited reissue.":code==="manual_reissue_required"?"This historical workspace cannot be restored automatically. Contact support for audited reissue or retirement.":code==="commitment_required"?"Material commitment required to activate this workspace.":r.status===401?"Please verify your email again.":r.status===403?"Check your code or request a new one.":"Unable to complete this request. Please try again later.");
     }
     const value=await r.json();
-    if(value.sandbox!==true)throw Error("Invalid billing response.");
+    checkMode(value, sandbox);
     return value;
   }
   async function run(action:()=>Promise<void>){
     setBusy(true);setNotice("");
     try{await action()}catch(e){setNotice(e instanceof Error?e.message:"Please try again.")}finally{setBusy(false)}
   }
-  async function checkOrder(info: Record<string, string>) {
+  async function checkOrder(key: string, info: Record<string, string>) {
     const state = await call("order-status", info);
     return applyOrderStatus(state.status, sessionStorage, key);
   }
   async function pollReturn() {
-    const info = JSON.parse(sessionStorage.getItem(key) || "null");
-    if (!info) {
+    const key = sandbox ? base : sessionStorage.getItem(base + ":current");
+    const info = key && (sandbox || key.startsWith(base + ":"))
+      ? JSON.parse(sessionStorage.getItem(key) || "null") : null;
+    if (!key || !info) {
       setNotice("Verify your email to see purchases.");
       return;
     }
     for (let attempt = 0; attempt < 5; attempt++) {
-      const action = await checkOrder(info);
+      const action = await checkOrder(key, info);
       if (!action.retry || attempt === 4) {
         setNotice(action.notice);
         return;
@@ -83,13 +86,14 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     }
   }
   async function checkout(){
+    const key = sandbox ? base : await buyerKey(base, email);
     let info=JSON.parse(sessionStorage.getItem(key)||"null");
     if(!info){
       const bytes=crypto.getRandomValues(new Uint8Array(32));
       info={id:crypto.randomUUID(),sku:pilot,claim:btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","")};
       sessionStorage.setItem(key,JSON.stringify(info));
     }else{
-      const action = await checkOrder(info);
+      const action = await checkOrder(key, info);
       if (!action.retry) {
         setNotice(action.notice);
         return;
@@ -99,9 +103,10 @@ export default function SandboxAccount({product, origin}: {product:string; origi
       setNotice("Verify your email before checkout.");
       return;
     }
-    const data=await call("checkout",{...info,token});
+    const data=await call("checkout", sandbox ? {...info,token} : {...info,token,email});
     const url=new URL(data.url);
     if(data.id!==info.id||url.origin!=="https://checkout.stripe.com")throw Error("Invalid checkout.");
+    if (!sandbox) sessionStorage.setItem(base + ":current", key);
     location.assign(url.href);
   }
   async function refresh(key:string):Promise<boolean>{
@@ -136,15 +141,15 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     session.current="";revision.current++;publish(null);
     setOrders([]);setToken("");setSent(false);setCode("");setEmail("");setNotice("");
   }
-  return <aside aria-label="Sandbox billing" style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
-    <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions · Sandbox</button>
+  return <aside aria-label={sandbox ? "Sandbox billing" : "Billing"} style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
+    <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions{sandbox && " · Sandbox"}</button>
     {show&&<div style={{display:"grid",gap:12,paddingTop:12}}>
       {pilot&&!token&&<p>Verify your email before checkout.</p>}
       {pilot&&token&&<button type="button" disabled={busy} onClick={()=>run(checkout)}>
-        {pilot==="all"?"Test All-Access · US$49 once":"Test Pro · US$19/month"} + applicable tax
+        {sandbox && "Test "}{pilot==="all"?"All-Access · US$49 once":"Pro · US$19/month"} + applicable tax
       </button>}
       {!token?<form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void run(async()=>{
-        if(!sent){await call("account/request",{email});setSent(true);setNotice("Check your test mailbox. Codes expire in 10 minutes.");return}
+        if(!sent){await call("account/request",{email});setSent(true);setNotice("Check your email. Codes expire in 10 minutes.");return}
         const data=await call("account/verify",{email,code});setCode("");session.current=data.token;setToken(data.token);await refresh(data.token);
       })}}>
         <label>Purchase email <input type="email" autoComplete="email" required readOnly={sent} value={email} onChange={e=>setEmail(e.target.value)}/></label>

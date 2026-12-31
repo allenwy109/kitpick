@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { activationPayload, activateProject, applyOrderStatus, sandboxOrigin } from "../lib/billing-sandbox";
+import { activationPayload, activateProject, applyOrderStatus, billingOrigin, buyerKey, checkMode } from "../lib/billing-sandbox";
 
 it("runs billing checks on pull requests", () => {
   const workflow = readFileSync(".github/workflows/billing-check.yml", "utf8");
@@ -17,24 +17,27 @@ describe("HUB-19 verified checkout", () => {
   });
 
   it("adds the token only to checkout and keeps the stored claim separate", () => {
-    expect(source).toContain('call("checkout",{...info,token})');
+    expect(source).toContain('call("checkout", sandbox ? {...info,token} : {...info,token,email})');
     expect(source).toContain('call("order-status", info)');
     expect(source).toContain("sessionStorage.setItem(key,JSON.stringify(info))");
   });
 });
 
-describe("CLIENT-01 sandbox origin", () => {
+describe("CLIENT-01 billing origin", () => {
   const origin = "https://billing-sandbox.aiotfy.com";
-  it("accepts the exact sandbox origin", () => {
-    expect(sandboxOrigin(origin)).toBe(origin);
+  const live = "https://billing.aiotfy.com";
+  it("accepts both exact origins", () => {
+    expect(billingOrigin(live)).toBe(live);
+    expect(billingOrigin(origin)).toBe(origin);
   });
 
   it.each([
-    undefined, "", "https://billing.aiotfy.com", "https://other.billing-sandbox.aiotfy.com",
+    undefined, "", live + "/", live + "?test", live + "#test", live + ":443",
+    live + "@example.org", live + ".example.org", live.replace("https", "http"), "https://other.billing-sandbox.aiotfy.com",
     "http://billing-sandbox.aiotfy.com", origin + ".example.org", origin + ":443",
     origin + "/", origin + "?test", origin + "#test", origin + "\n",
   ])("disables billing for %j", value => {
-    expect(sandboxOrigin(value)).toBe("");
+    expect(billingOrigin(value)).toBe("");
   });
 });
 
@@ -109,4 +112,18 @@ it("uses a stable Pro commitment across unmetered projects", async () => {
   const second = await activationPayload("token", "order", "pro", "two");
   expect(first.commitment).toEqual({ v: "kitpick:v1", c: expect.stringMatching(/^[a-f0-9]{64}$/) });
   expect(second.commitment).toEqual(first.commitment);
+});
+
+it.each([true, false])("requires the configured response mode (sandbox=%s)", sandbox => {
+  expect(() => checkMode({ sandbox }, sandbox)).not.toThrow();
+  expect(() => checkMode({ sandbox: !sandbox }, sandbox)).toThrow();
+  expect(() => checkMode({}, sandbox)).toThrow();
+});
+
+it("isolates live retries by normalized buyer without storing the address", async () => {
+  const base = "billing:live:kitpick:pro";
+  const key = await buyerKey(base, " Buyer@Example.org ");
+  expect(key).toBe(await buyerKey(base, "buyer@example.org"));
+  expect(key).not.toBe(await buyerKey(base, "other@example.org"));
+  expect(key).toMatch(/^billing:live:kitpick:pro:[a-f0-9]{64}$/);
 });
