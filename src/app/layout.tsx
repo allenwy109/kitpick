@@ -10,12 +10,14 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   icons: { icon: "/favicon.svg" },
 };
+import HqControls, {RelatedTool} from "./HqControls";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
         <Header />
         {children}
+        <RelatedTool /><HqControls />
         <footer>
           <div className="wrap flex items-center flex-wrap gap-5">
             <div className="flex items-center gap-2 whitespace-nowrap max-sm:w-full">

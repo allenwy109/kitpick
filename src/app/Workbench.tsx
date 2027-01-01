@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState, useRef } from "react";
+import {hqEvent} from "../app/HqControls";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   FlaskConical,
   LockKeyhole,
@@ -129,12 +130,19 @@ export default function Workbench() {
     [drag, setDrag] = useState(-1);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const uploads = useRef(new WeakSet<Source>());
   const versions = useRef([0, 0, 0]);
   const { orders, bom, inventory, errors } = useMemo(
     () => parse(sources),
     [sources],
   );
-  const active = useMemo(() => filterOrders(orders, filter), [orders, filter]);
+  const [confirmed, setConfirmed] = useState<Record<string,string>>({});
+  const active = useMemo(() => filterOrders(orders.map(o => ({
+    ...o, items:o.items.map((item,i) => {
+      const raw = confirmed[JSON.stringify([o.number,i])];
+      return raw && /^\d+$/.test(raw) ? {...item, net:Number(raw)} : item;
+    })
+  })), filter), [orders, filter, confirmed]);
   const batch = useMemo(
     () => runBatch(active, bom, inventory),
     [active, bom, inventory],
@@ -175,8 +183,19 @@ export default function Workbench() {
     ],
   ] as const;
   const blocked = errors.some(Boolean);
+  const included = useMemo(() => new Set(active.map(order => order.number)), [active]);
+  const previewed = useRef(new WeakSet<typeof sources>());
+  useEffect(() => {
+    sources.forEach((source,i) => {
+      if (source && uploads.current.delete(source) && !errors[i]) hqEvent("import");
+    });
+    if (blocked || !active.length || previewed.current.has(sources)) return;
+    previewed.current.add(sources);
+    hqEvent("result");
+  }, [sources, errors, blocked, active.length]);
   function update(i: number, value: Source | null) {
     versions.current[i]++;
+    if (i === 0) setConfirmed({});
     setSources((prev) => prev.map((x, j) => (i === j ? value : x)));
     setError("");
     setScope(0);
@@ -187,7 +206,11 @@ export default function Workbench() {
     const v = ++versions.current[i];
     try {
       const content = await readFile(file);
-      if (v === versions.current[i]) update(i, { name: file.name, content });
+      if (v === versions.current[i]) {
+        const source = {name:file.name,content};
+        uploads.current.add(source);
+        update(i,source);
+      }
     } catch (e) {
       if (v === versions.current[i]) {
         update(i, null);
@@ -195,7 +218,7 @@ export default function Workbench() {
       }
     }
   }
-  function sample() {
+  function sample() { hqEvent('sample');
     samples.forEach((content, i) =>
       update(i, {
         name: ["orders_export.csv", "kit_bom.csv", "inventory.csv"][i],
@@ -241,6 +264,7 @@ export default function Workbench() {
           "kitpick-batch-pick-list.csv",
           pickCsv(exportPicks, scopeName),
         );
+      hqEvent('export');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -358,11 +382,11 @@ export default function Workbench() {
             <span>
               <Check />
             </span>
-            Exclude {f.slice(7)}{" "}
+            Exclude {f==="excludeRefunded"?"fully refunded":f.slice(7)}{" "}
             <small>
               {filter[f]
                 ? orders.filter(
-                    (o) => [o.isCancelled, o.isRefunded, o.isFulfilled][i],
+                    (o) => [o.isCancelled, /^refunded$/i.test(o.financialStatus), o.isFulfilled][i],
                   ).length
                 : 0}
             </small>
@@ -377,6 +401,24 @@ export default function Workbench() {
             </p>
           ),
       )}
+      {!blocked && orders.length>0 && <details>
+        <summary>Order review: {orders.length-active.length} excluded once</summary>
+        <p>Partially refunded orders are held until every line has a remaining quantity. Import Lineitem net quantity or enter whole units below, including 0 for returned lines. Confirmed net units pass the refund filter. Only mapped kits expand into components.</p>
+        {orders.map(o=><div key={o.number}>
+          <strong>{o.number}: {included.has(o.number)?"Included":"Excluded"}</strong>
+          <p>{[o.isCancelled?"Cancelled":"",o.isRefunded?o.financialStatus:"",o.isFulfilled?"Already fulfilled":""].filter(Boolean).join(" / ")}</p>
+          {o.items.map((item,i)=>{
+            const components=bom?.get(item.sku.trim().toUpperCase())
+            const id=JSON.stringify([o.number,i])
+            if (/^partially[ _-]refunded$/i.test(o.financialStatus)) return <p key={i}>
+              {item.sku} x {item.qty} · {item.net !== undefined ? "Remaining: "+item.net :
+                <label>Remaining units <input type="number" min={0} max={item.qty} step={1}
+                  value={confirmed[id]??""} onChange={e=>setConfirmed({...confirmed,[id]:e.target.value})}/></label>}
+            </p>
+            return <p key={i}>{item.sku} x {item.qty}: {components?components.map(c=>c.sku+" x "+Number((c.qty*item.qty).toPrecision(15))).join(", "):batch.warnings.includes(item.sku)?"Unmapped, counted as a single SKU":"Individual item"}</p>
+          })}
+        </div>)}
+      </details>}
       {!!batch.warnings.length && !blocked && (
         <p className="alert">
           <TriangleAlert />

@@ -1,4 +1,5 @@
 "use client";
+import { hqEvent } from "./HqControls";
 import { useBillingPanel } from "./useBillingPanel";
 import {useEffect, useState, useRef} from "react";
 
@@ -91,6 +92,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     }
   }
   async function checkout(){
+    if (!sandbox) hqEvent("checkout_click");
     const key = sandbox ? base : await buyerKey(base, email);
     let info=JSON.parse(sessionStorage.getItem(key)||"null");
     if(!info){
@@ -112,6 +114,7 @@ export default function SandboxAccount({product, origin}: {product:string; origi
     const url=new URL(data.url);
     if(data.id!==info.id||url.origin!=="https://checkout.stripe.com")throw Error("Invalid checkout.");
     if (!sandbox) sessionStorage.setItem(base + ":current", key);
+    if (!sandbox) hqEvent("checkout_open");
     location.assign(url.href);
   }
   async function refresh(key:string):Promise<boolean>{

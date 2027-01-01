@@ -25,7 +25,7 @@ function quantity(raw: string, idx: number, stock = false) {
     throw Error("Invalid quantity at record " + (idx + 2));
   return n;
 }
-export type Item = { sku: string; name: string; qty: number; bin: string };
+export type Item = { sku: string; name: string; qty: number; net?: number; bin: string };
 export type Order = {
   number: string;
   financialStatus: string;
@@ -52,7 +52,13 @@ export const defaults = {
   excludeFulfilled: true,
 };
 export function filterOrders(orders: Order[], filters = defaults) {
-  return orders.filter(
+  return orders.flatMap(o => {
+    if (!/^partially[ _-]refunded$/i.test(o.financialStatus)) return [o];
+    // Never infer which units were returned from the order status.
+    if (o.items.some(({net, qty}) => net === undefined || !Number.isSafeInteger(net) || net < 0 || net > qty)) return [];
+    const items = o.items.filter(item => item.net! > 0).map(item => ({...item, qty:item.net!}));
+    return items.length ? [{...o, items, isRefunded:false}] : [];
+  }).filter(
     (o) =>
       !(
         (filters.excludeCancelled && o.isCancelled) ||
@@ -98,7 +104,7 @@ export function parseShopify(input: string) {
         email: val("Email"),
         notes: val("Notes"),
         isCancelled: !!cancelledAt || /voided/i.test(financialStatus),
-        isRefunded: /^(partially_)?refunded$/i.test(financialStatus),
+        isRefunded: /^(partially[ _-])?refunded$/i.test(financialStatus),
         isFulfilled: /^fulfilled$/i.test(fulfillmentStatus),
         items: [],
       });
@@ -108,9 +114,15 @@ export function parseShopify(input: string) {
       throw Error(
         "Missing line item SKU for " + number + " at record " + (i + 2),
       );
-    orders
-      .get(number)!
-      .items.push({ sku, name, qty: quantity(raw, i), bin: "" });
+    const order = orders.get(number)!;
+    const item: Item = { sku, name, qty: quantity(raw, i), bin: "" };
+    const net = val("Lineitem net quantity");
+    if (net && /^partially[ _-]refunded$/i.test(order.financialStatus)) {
+      if (!/^\d+$/.test(net) || !Number.isSafeInteger(+net) || +net > item.qty)
+        throw Error("Invalid net quantity at record " + (i + 2));
+      item.net = +net;
+    }
+    order.items.push(item);
   });
   return [...orders.values()].filter((o) => o.items.length);
 }
